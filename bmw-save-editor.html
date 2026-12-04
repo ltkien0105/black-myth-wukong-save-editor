@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Myth: Wukong – Save Editor</title>
+<style>
+  :root {
+    --bg: #14110f; --panel: #1e1a17; --line: #3a322b; --text: #ece4d8; --muted: #a39887;
+    --accent: #c9a25e; --accent-ink: #1b150d; --ok: #7fb37a; --bad: #e07a6a;
+    --radius: 10px; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 15px/1.5 "Segoe UI", system-ui, sans-serif; display: flex; justify-content: center; padding: 40px 16px;
+    /* Official game art with a figure at each edge (source in docs/bmw-save-editor.md); the middle, behind the editor, stays dark. */
+    background:
+      linear-gradient(90deg, rgba(20,17,15,.2) 0%, rgba(20,17,15,.75) 33%, rgba(20,17,15,.75) 67%, rgba(20,17,15,.2) 100%),
+      url("assets/bmw-editor-background.jpg") center / cover fixed, var(--bg);
+  }
+  main { width: 100%; max-width: 640px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .3px; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 13px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .drop { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 28px 16px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: #241f1a; }
+  .drop strong { display: block; margin-bottom: 4px; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  code { font: 12px Consolas, monospace; background: #2a241f; padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .name { font-size: 18px; font-weight: 600; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+  .badge.ok { color: var(--ok); } .badge.bad { color: var(--bad); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  input[type=number], .items td.qty select {
+    width: 100%; padding: 9px 11px; background: #15120f; color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; font: 16px "Segoe UI", system-ui, sans-serif;
+  }
+  input[type=number]:focus { outline: none; border-color: var(--accent); }
+  input[type=number]:disabled { opacity: .45; cursor: not-allowed; }
+  input.changed, select.changed { border-color: var(--accent); }
+  label.check.changed { color: var(--accent); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 1em; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 16px; font-size: 13.5px; color: var(--text); }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  button { font: 600 14px "Segoe UI", system-ui, sans-serif; padding: 10px 16px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: #2a241f; color: var(--text); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .msg { margin-top: 14px; font-size: 13.5px; white-space: pre-line; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  .warn { border-left: 3px solid var(--accent); padding: 10px 14px; background: #221d18; border-radius: 6px; font-size: 13px; color: var(--muted); }
+  .warn b { color: var(--text); }
+  h2 { font-size: 15px; margin: 22px 0 10px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 8px; }
+  .filters input, .filters select {
+    flex: 1; padding: 7px 10px; background: #15120f; color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 14px "Segoe UI", system-ui, sans-serif;
+  }
+  .filters select { flex: 0 0 150px; }
+  .items { max-height: 380px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .items table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .items th { position: sticky; top: 0; background: #241f1a; text-align: left; font-weight: 600; color: var(--muted); padding: 6px 10px; font-size: 12px; }
+  .items td { padding: 5px 10px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .items td small { display: block; color: var(--muted); font-size: 11.5px; }
+  .items td.num { text-align: right; color: var(--muted); width: 70px; white-space: nowrap; }
+  .items td.qty { width: 110px; }
+  .items input[type=number], .items td.qty select { padding: 5px 8px; font-size: 14px; }
+  .items tr.new td:first-child strong::after { content: " · chưa có"; color: var(--accent); font-weight: 400; font-size: 12px; }
+  .tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 0 0 16px; }
+  .tabs [role=tab] { background: none; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 9px; font-size: 13.5px; white-space: nowrap; color: var(--muted); font-weight: 600; margin-bottom: -1px; }
+  .tabs [role=tab]:hover { color: var(--text); }
+  .tabs [role=tab][aria-selected=true] { color: var(--accent); background: var(--panel); border-color: var(--line); }
+  .tabs [role=tab]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tabs .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; visibility: hidden; }
+  .tabs [role=tab].dirty .dot { visibility: visible; }
+  .pane > .items:first-child, .pane > .filters:first-child { margin-top: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .top h1 { margin: 0; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; flex: none; }
+  .lang button { border: none; border-radius: 0; background: none; padding: 5px 12px; font-size: 13px; color: var(--muted); }
+  .lang button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+  .lang button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Black Myth: Wukong – Save Editor</h1>
+    <div class="lang" role="group" aria-label="Ngôn ngữ / Language / 语言">
+      <button type="button" data-lang="vi" lang="vi">Tiếng Việt</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="zh" lang="zh">中文</button>
+    </div>
+  </header>
+  <p class="sub" data-i18n="sub"></p>
+
+  <div class="warn panel" data-i18n-html="warnTop"></div>
+
+  <div class="panel">
+    <div class="drop" id="drop" tabindex="0">
+      <strong data-i18n="dropTitle"></strong>
+      <span class="hint" id="dropHint"></span>
+    </div>
+    <input type="file" id="fileInput" accept=".sav" hidden>
+  </div>
+
+  <div class="panel" id="editor" hidden>
+    <div class="head">
+      <div>
+        <div class="name" id="charName"></div>
+        <div class="hint" id="fileName"></div>
+      </div>
+      <span class="badge" id="checksum"></span>
+    </div>
+
+    <div class="tabs" role="tablist" data-i18n-aria="tabsAria">
+      <button type="button" role="tab" id="tab-char" aria-controls="pane-char" aria-selected="true" tabindex="0"><span data-i18n="tab_char"></span><span class="dot" aria-hidden="true"></span></button>
+      <button type="button" role="tab" id="tab-pills" aria-controls="pane-pills" aria-selected="false" tabindex="-1"><span data-i18n="tab_pills"></span><span class="dot" aria-hidden="true"></span></button>
+      <button type="button" role="tab" id="tab-relics" aria-controls="pane-relics" aria-selected="false" tabindex="-1"><span data-i18n="tab_relics"></span><span class="dot" aria-hidden="true"></span></button>
+      <button type="button" role="tab" id="tab-spirits" aria-controls="pane-spirits" aria-selected="false" tabindex="-1"><span data-i18n="tab_spirits"></span><span class="dot" aria-hidden="true"></span></button>
+      <button type="button" role="tab" id="tab-curios" aria-controls="pane-curios" aria-selected="false" tabindex="-1"><span data-i18n="tab_curios"></span><span class="dot" aria-hidden="true"></span></button>
+      <button type="button" role="tab" id="tab-items" aria-controls="pane-items" aria-selected="false" tabindex="-1"><span data-i18n="tab_items"></span><span class="dot" aria-hidden="true"></span></button>
+    </div>
+
+    <section class="pane" role="tabpanel" id="pane-char" aria-labelledby="tab-char">
+    <div class="grid">
+      <div>
+        <label for="level" data-i18n="lblLevel"></label>
+        <input type="number" id="level" min="1" max="342" step="1">
+        <div class="note" id="levelNote"></div>
+      </div>
+      <div>
+        <label for="exp" data-i18n="lblExp"></label>
+        <input type="number" id="exp" min="0" step="1">
+        <div class="note" id="expNote"></div>
+      </div>
+      <div>
+        <label for="spark" data-i18n="lblSpark"></label>
+        <input type="number" id="spark" min="0" step="1">
+        <div class="note" id="sparkNote"></div>
+      </div>
+      <div>
+        <label for="will" data-i18n="lblWill"></label>
+        <input type="number" id="will" min="0" step="1">
+        <div class="note"></div>
+      </div>
+    </div>
+
+    <label class="check"><input type="checkbox" id="addSpark" checked> <span data-i18n="addSpark"></span></label>
+
+    <p class="hint" data-i18n="tipChar"></p>
+    </section>
+
+    <section class="pane" role="tabpanel" id="pane-pills" aria-labelledby="tab-pills" hidden>
+    <div class="items">
+      <table>
+        <thead><tr><th data-i18n="thPill"></th><th style="text-align:right" data-i18n="thUsed"></th><th data-i18n="thNewQty"></th></tr></thead>
+        <tbody id="pillRows"></tbody>
+      </table>
+    </div>
+    <div class="note" id="pillNote"></div>
+    <p class="hint" data-i18n="hintPills"></p>
+    </section>
+
+    <section class="pane" role="tabpanel" id="pane-relics" aria-labelledby="tab-relics" hidden>
+    <div class="items">
+      <table>
+        <thead><tr><th data-i18n="thRelic"></th><th data-i18n="thUpgrades"></th><th style="text-align:right" data-i18n="thUnlocked"></th></tr></thead>
+        <tbody id="relicRows"></tbody>
+      </table>
+    </div>
+    <div class="actions" style="margin-top:8px">
+      <button id="allRelicsBtn" type="button" data-i18n="allRelics"></button>
+      <button id="noRelicsBtn" type="button" data-i18n="noRelics"></button>
+    </div>
+    <div class="note" id="relicNote"></div>
+    <p class="hint" data-i18n="hintRelics"></p>
+    </section>
+
+    <section class="pane" role="tabpanel" id="pane-spirits" aria-labelledby="tab-spirits" hidden>
+    <div class="items">
+      <table>
+        <thead><tr><th data-i18n="thSpirit"></th><th style="text-align:right" data-i18n="thCurLevel"></th><th data-i18n="thNewLevel"></th></tr></thead>
+        <tbody id="spiritRows"></tbody>
+      </table>
+    </div>
+    <div class="actions" style="margin-top:8px"><button id="maxSpiritsBtn" type="button" data-i18n="maxSpirits"></button></div>
+    <div class="note" id="spiritNote"></div>
+    <p class="hint" data-i18n="hintSpirits"></p>
+    </section>
+
+    <section class="pane" role="tabpanel" id="pane-curios" aria-labelledby="tab-curios" hidden>
+    <div class="items">
+      <table>
+        <thead><tr><th data-i18n="thCurio"></th><th style="text-align:right" data-i18n="thOwned"></th><th data-i18n="thAdd"></th></tr></thead>
+        <tbody id="curioRows"></tbody>
+      </table>
+    </div>
+    <div class="note" id="curioNote"></div>
+    <p class="hint" data-i18n="hintCurios"></p>
+    </section>
+
+    <section class="pane" role="tabpanel" id="pane-items" aria-labelledby="tab-items" hidden>
+    <div class="filters">
+      <input type="search" id="itemSearch" data-i18n-ph="searchPh" data-i18n-aria="searchAria">
+      <select id="itemCategory" data-i18n-aria="categoryAria"></select>
+    </div>
+    <div class="items">
+      <table>
+        <thead><tr><th data-i18n="thItem"></th><th style="text-align:right" data-i18n="thOwned"></th><th data-i18n="thNewQty"></th></tr></thead>
+        <tbody id="itemRows"></tbody>
+      </table>
+    </div>
+    <div class="note" id="itemNote"></div>
+    <p class="warn" style="margin-top:10px" data-i18n-html="warnItems"></p>
+    </section>
+
+    <div class="actions">
+      <button class="primary" id="saveBtn" disabled data-i18n="saveBtn"></button>
+      <button id="downloadBtn" disabled data-i18n="downloadBtn"></button>
+      <button id="resetBtn" disabled data-i18n="resetBtn"></button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+</main>
+
+<script src="bmw-save-core.js"></script>
+<script src="bmw-item-names.js"></script>
+<script src="bmw-names-zh.js"></script>
+<script src="bmw-item-catalog.js"></script>
+<script>
+'use strict';
+const core = window.BmwSaveCore;
+const catalog = window.BmwItemCatalog;
+const $ = id => document.getElementById(id);
+const FIELDS = ['level', 'exp', 'spark', 'will'];
+const canSaveInPlace = 'showOpenFilePicker' in window;
+const SAVE_PATH = '<code>…\\BlackMythWukong\\b1\\Saved\\SaveGames\\&lt;SteamID&gt;\\ArchiveSaveFile.1.sav</code>';
+
+let state = null; // { name, bytes, save, orig, handle }
+
+// ---------- language ----------
+// Every visible text in each language. Vietnamese follows the Canh Cut Team translation, English the game's English text, Chinese the game's original
+// terms (根器, 精魄, 珍玩, 道行, 灵光点, 灵蕴 …). A value is a string or a function of the numbers it shows.
+const I18N = {
+  vi: {
+    locale: 'vi-VN',
+    sub: 'Sửa Cấp Độ, Đạo Hạnh (EXP), Điểm Linh Quang, Linh Uẩn, đan tăng chỉ số, Căn Khí, Tinh Phách, Báu Vật và số lượng vật phẩm. Mọi xử lý chạy trên máy bạn, không gửi dữ liệu đi đâu.',
+    warnTop: '<b>Thoát game hoàn toàn trước khi sửa</b>, nếu không game sẽ ghi đè save khi thoát. File save nằm ở: ' + SAVE_PATH,
+    dropTitle: 'Mở file save',
+    dropHint: 'Bấm để chọn, hoặc kéo thả file <code>ArchiveSaveFile.N.sav</code> vào đây',
+    noInPlace: '<br>Trình duyệt này không hỗ trợ ghi đè trực tiếp; hãy dùng <b>Tải file đã sửa</b> rồi chép vào thư mục save.',
+    tabsAria: 'Mục chỉnh sửa',
+    tab_char: 'Nhân vật', tab_pills: 'Đan tăng chỉ số', tab_relics: 'Căn Khí', tab_spirits: 'Tinh Phách', tab_curios: 'Báu Vật', tab_items: 'Vật phẩm',
+    lblLevel: 'Cấp Độ (Level)', lblExp: 'Đạo Hạnh trong cấp (EXP)', lblSpark: 'Điểm Linh Quang (chưa dùng)', lblWill: 'Linh Uẩn',
+    addSpark: 'Tự cộng 1 Điểm Linh Quang cho mỗi cấp tăng thêm (giống lên cấp thật)',
+    tipChar: 'Mẹo: cách tự nhiên nhất để lên 1 cấp là đặt Đạo Hạnh bằng mức tối đa rồi giết một con quái, game tự lên cấp và cộng Điểm Linh Quang. Muốn lên nhiều cấp thì đổi Cấp Độ và giữ ô "Tự cộng 1 Điểm Linh Quang". Tổng Đạo Hạnh được tính theo bảng chuẩn của game (cấp 1–342).',
+    thPill: 'Đan tăng chỉ số', thUsed: 'Đã dùng', thNewQty: 'Số mới', thRelic: 'Căn Khí', thUpgrades: 'Nâng cấp', thUnlocked: 'Đã mở',
+    thSpirit: 'Tinh Phách', thCurLevel: 'Cấp hiện tại', thNewLevel: 'Cấp mới', thCurio: 'Báu Vật', thOwned: 'Hiện có', thAdd: 'Thêm', thItem: 'Vật phẩm',
+    allRelics: 'Mở toàn bộ', noRelics: 'Tắt toàn bộ', maxSpirits: 'Nâng mọi Tinh Phách đã có lên cấp 5',
+    saveBtn: 'Lưu vào file', downloadBtn: 'Tải file đã sửa', resetBtn: 'Hoàn tác',
+    hintPills: 'Game không lưu chỉ số mà tính lại từ số viên đã dùng mỗi lần vào game, và vẫn tính khi vượt mức luyện tối đa (ví dụ "11 / 9"). Mức tăng mỗi viên đã được đo trong game, trừ loại tăng nhiều chỉ số cùng lúc (chưa đo nên không hiện con số). Chỉ sửa được loại đan bạn đã dùng ít nhất một lần.',
+    hintRelics: 'Tick hoặc bỏ tick từng nâng cấp rồi bấm Lưu vào file. Bình thường mỗi lượt chơi chỉ mở được 1 nâng cấp cho mỗi Căn Khí; bật ở đây ghi vào save đúng những thay đổi game tự ghi khi bạn nâng trong game. Tắt một nâng cấp không trả lại điểm. Điểm chưa dùng (nếu có) vẫn giữ để dùng trong game, chỉ bị bỏ khi Căn Khí đó đã mở đủ 3/3. Căn Khí chưa nhặt thì chưa có trong save nên không hiện ở đây.',
+    hintSpirits: 'Game ghi cấp Tinh Phách ngay trong mã của nó (cấp 0–5), nâng cấp chỉ là đổi mã; Tinh Phách đang trang bị được đổi theo. Hạ cấp cũng được, nhưng không xoá được Tinh Phách đã có. Tinh Phách chưa có (dòng "chưa có") thêm được bằng cách chọn cấp (đã thử trong game: thêm Hắc Thiểm Quỷ cấp 5, dùng được và còn sau khi lưu lại).',
+    hintCurios: 'Tick để thêm Báu Vật bạn chưa có, như thể vừa nhặt được. Mỗi Báu Vật thêm 1 món; món đã có thì không thêm được. Đã thử trong game: thêm Lôi Hỏa Ấn (đeo được, tăng Pháp Lực), sau đó thêm cả 10 Báu Vật còn thiếu; tất cả còn sau khi lưu lại.',
+    warnItems: '<b>Thêm vật phẩm:</b> thêm được Nguyên Liệu, Thảo Dược, Hạt Giống và Nguyên Liệu Ngâm Rượu bạn chưa có (dòng ghi "chưa có"), tối đa 999. Nguyên Liệu Ngâm Rượu có nhiều cái thì game hiện thành nhiều món riêng (đã thử 5 Huệ Tính Lan: ngâm, tháo và lưu lại bình thường; ngâm 3 cái vào 3 ô thì tác dụng cộng dồn). Đã thử trong game: Huệ Tính Lan ngâm rượu được, Hạt Giống Giao Lê gieo được. Đan Dược, Công Thức và Vật Phẩm Quan Trọng chưa có thì <b>không thêm được</b>: Đan Dược và Vật Phẩm Quan Trọng còn được game ghi ở chỗ khác (ô dùng nhanh, lịch sử luyện đan, nhiệm vụ); Công Thức chưa được thử nên tạm chặn.<br><b>Đan Dược đã có</b> (kể cả đang là 0) thì sửa được số mang theo người. Game không giới hạn số này (ví dụ đặt 59 thì hiện 59/9 và dùng được hết); khi số mang theo còn dưới mức tối đa, dâng hương sẽ nạp thêm từ kho như bình thường.',
+    searchPh: 'Tìm theo tên hoặc ID…', searchAria: 'Tìm vật phẩm', categoryAria: 'Nhóm vật phẩm', allCats: 'Tất cả nhóm',
+    cat: { Materials: 'Nguyên Liệu', Ingredients: 'Thảo Dược', Medicines: 'Đan Dược', Soaks: 'Nguyên Liệu Ngâm Rượu', Formulas: 'Công Thức', Seeds: 'Hạt Giống', 'Key items': 'Vật Phẩm Quan Trọng', Unknown: 'Chưa rõ' },
+    field: { level: 'Cấp Độ', exp: 'Đạo Hạnh', spark: 'Điểm Linh Quang', will: 'Linh Uẩn' },
+    readFail: 'Không đọc được file này: ', dirtyTab: 'Có thay đổi chưa lưu', noName: '(không tên)',
+    checksumOk: 'Checksum hợp lệ', checksumBad: 'Checksum sai', needPicker: 'Mở file bằng nút chọn file (Chrome/Edge) để ghi đè trực tiếp',
+    addAria: n => 'Thêm ' + n, addLabel: 'Thêm', equipped: 'đang trang bị', notOwned: 'chưa có',
+    levelOpt: l => 'Cấp ' + l, newLevelAria: n => 'Cấp mới cho ' + n, unspent: p => p + ' điểm chưa dùng', node: id => 'Nút ' + id,
+    newQtyAria: n => 'Số lượng mới cho ' + n, statUp: s => 'Tăng ' + s, perPill: (per, s) => '+' + per + ' ' + s + ' mỗi viên',
+    formulaNote: 'Công thức chỉ cần 1 là đã học, không cần sửa',
+    errInt: (n, max) => n + ': phải là số nguyên từ 0 đến ' + max, errLevel: max => 'Cấp Độ: phải từ 1 đến ' + max,
+    errExp: (lv, cap) => 'Đạo Hạnh: cấp ' + lv + ' tối đa ' + cap + ' (game tự cắt về mức này)',
+    levelMax: max => 'Tối đa ' + max, expBar: (a, b) => 'Thanh Đạo Hạnh: ' + a + ' / ' + b, atMaxLevel: 'Cấp tối đa',
+    itemNote: (n, max, c) => n + ' vật phẩm trong save · món "chưa có" thêm được tối đa ' + max + (c ? ' · ' + c + ' vật phẩm đã sửa' : ''),
+    pillNote: (n, c, d) => n + ' loại đan đã dùng' + (c ? ' · ' + c + ' loại đã sửa' : '') + (d ? ' · Chỉ số sẽ đổi: ' + d : ''),
+    noPills: 'Save này chưa dùng viên đan tăng chỉ số nào.', noRelicsYet: 'Save này chưa nhặt Căn Khí nào.',
+    relicNote: (r, done, total, will) => r + ' Căn Khí · đã mở ' + done + ' / ' + total + ' nâng cấp' + (will !== null ? ' · sau khi lưu: ' + will + ' / ' + total : ''),
+    spiritNote: (own, total, max, c) => 'Đã có ' + own + ' / ' + total + ' Tinh Phách · ' + max + ' đã cấp tối đa' + (c ? ' · ' + c + ' Tinh Phách đã sửa' : ''),
+    curioNote: (have, total, adds) => 'Đã có ' + have + ' / ' + total + ' loại Báu Vật' + (adds ? ' · sẽ thêm ' + adds : ''),
+    verifyFail: 'Kiểm tra lại thất bại, không ghi gì cả.',
+    downloaded: n => 'Đã tải "' + n + '". Chép file này đè lên file trong thư mục save (nhớ giữ bản cũ để backup).',
+    noPermission: 'Không được cấp quyền ghi file.',
+    saved: n => 'Đã lưu. Bản gốc trước khi sửa đã được tải về thư mục Downloads: ' + n,
+  },
+  en: {
+    locale: 'en-US',
+    sub: 'Edit Level, EXP, Sparks, Will, stat pills, Relics, Spirits, Curios and item counts. Everything runs on your computer; no data is sent anywhere.',
+    warnTop: '<b>Quit the game completely before editing</b>, or the game will overwrite the save when it exits. Save file location: ' + SAVE_PATH,
+    dropTitle: 'Open save file',
+    dropHint: 'Click to choose, or drop <code>ArchiveSaveFile.N.sav</code> here',
+    noInPlace: '<br>This browser cannot overwrite files directly; use <b>Download edited file</b> and copy it into the save folder.',
+    tabsAria: 'Editor sections',
+    tab_char: 'Character', tab_pills: 'Stat Pills', tab_relics: 'Relics', tab_spirits: 'Spirits', tab_curios: 'Curios', tab_items: 'Items',
+    lblLevel: 'Level', lblExp: 'EXP within the level', lblSpark: 'Sparks (unspent)', lblWill: 'Will',
+    addSpark: 'Add 1 Spark for each level gained (like a real level-up)',
+    tipChar: 'Tip: the most natural way to gain one level is to set EXP to the maximum and defeat an enemy; the game levels up and adds a Spark itself. To gain several levels, change Level and keep "Add 1 Spark" ticked. Total EXP follows the game\'s standard table (levels 1–342).',
+    thPill: 'Stat pill', thUsed: 'Used', thNewQty: 'New count', thRelic: 'Relic', thUpgrades: 'Upgrades', thUnlocked: 'Unlocked',
+    thSpirit: 'Spirit', thCurLevel: 'Current level', thNewLevel: 'New level', thCurio: 'Curio', thOwned: 'Owned', thAdd: 'Add', thItem: 'Item',
+    allRelics: 'Unlock all', noRelics: 'Lock all', maxSpirits: 'Raise every owned Spirit to level 5',
+    saveBtn: 'Save to file', downloadBtn: 'Download edited file', resetBtn: 'Undo',
+    hintPills: 'The game does not store stats; it rebuilds them from the number of pills used every time it loads, even past the brewing cap (e.g. "11 / 9"). The gain per pill was measured in game, except for the pill that raises several stats at once (not measured, so no number is shown). Only pills you have used at least once can be edited.',
+    hintRelics: 'Tick or untick each upgrade, then click Save to file. Normally each playthrough unlocks only 1 upgrade per Relic; unlocking here writes exactly what the game writes when you upgrade in game. Locking an upgrade does not refund the point. An unspent point (if any) is kept for use in game and is only dropped once that Relic has all 3/3 unlocked. Relics not picked up yet are not in the save, so they are not listed here.',
+    hintSpirits: 'The game stores a Spirit\'s level inside its ID (levels 0–5), so upgrading just swaps the ID; the equipped Spirit follows. Lowering the level also works, but owned Spirits cannot be removed. Spirits you do not have (rows marked "not owned") can be added by picking a level (tested in game: Charface added at level 5, usable and still there after saving).',
+    hintCurios: 'Tick to add a Curio you do not have, as if just picked up. Each Curio is added once; ones you already own cannot be added. Tested in game: Thunderflame Seal added first (wearable, raises Mana), then all 10 missing Curios; all still there after saving.',
+    warnItems: '<b>Adding items:</b> Materials, Ingredients, Seeds and Soaks you do not have (rows marked "not owned") can be added, up to 999. Several copies of a Soak show as separate pieces in game (tested with 5 Graceful Orchids: soaking, removing and reloading all work; 3 copies in 3 slots stack their effect). Tested in game: Graceful Orchid can be soaked, Celestial Pear Seed can be planted. Medicines, Formulas and Key Items you do not have <b>cannot be added</b>: the game also records Medicines and Key Items elsewhere (quick slots, brewing history, quests); Formulas are untested, so they stay blocked for now.<br><b>Medicines you own</b> (even at 0) can have their carried count changed. The game does not cap it (e.g. 59 shows as 59/9 and all can be used); while the carried count is below the cap, resting at a shrine still refills from storage as usual.',
+    searchPh: 'Search by name or ID…', searchAria: 'Search items', categoryAria: 'Item category', allCats: 'All categories',
+    cat: { Materials: 'Materials', Ingredients: 'Ingredients', Medicines: 'Medicines', Soaks: 'Soaks', Formulas: 'Formulas', Seeds: 'Seeds', 'Key items': 'Key Items', Unknown: 'Other' },
+    field: { level: 'Level', exp: 'EXP', spark: 'Sparks', will: 'Will' },
+    readFail: 'Cannot read this file: ', dirtyTab: 'Unsaved changes', noName: '(no name)',
+    checksumOk: 'Checksum valid', checksumBad: 'Checksum wrong', needPicker: 'Open the file with the file picker (Chrome/Edge) to overwrite it directly',
+    addAria: n => 'Add ' + n, addLabel: 'Add', equipped: 'equipped', notOwned: 'not owned',
+    levelOpt: l => 'Level ' + l, newLevelAria: n => 'New level for ' + n, unspent: p => p + ' unspent point' + (p > 1 ? 's' : ''), node: id => 'Node ' + id,
+    newQtyAria: n => 'New count for ' + n, statUp: s => 'Raises ' + s, perPill: (per, s) => '+' + per + ' ' + s + ' per pill',
+    formulaNote: 'A formula is learned once you have 1; no need to edit it',
+    errInt: (n, max) => n + ': must be a whole number from 0 to ' + max, errLevel: max => 'Level: must be from 1 to ' + max,
+    errExp: (lv, cap) => 'EXP: level ' + lv + ' allows at most ' + cap + ' (the game cuts it to this)',
+    levelMax: max => 'Max ' + max, expBar: (a, b) => 'EXP bar: ' + a + ' / ' + b, atMaxLevel: 'Max level',
+    itemNote: (n, max, c) => n + ' items in the save · "not owned" items can be added up to ' + max + (c ? ' · ' + c + ' edited' : ''),
+    pillNote: (n, c, d) => n + ' pill types used' + (c ? ' · ' + c + ' edited' : '') + (d ? ' · Stats will change: ' + d : ''),
+    noPills: 'This save has not used any stat pills yet.', noRelicsYet: 'This save has not picked up any Relics yet.',
+    relicNote: (r, done, total, will) => r + ' Relics · ' + done + ' / ' + total + ' upgrades unlocked' + (will !== null ? ' · after saving: ' + will + ' / ' + total : ''),
+    spiritNote: (own, total, max, c) => own + ' / ' + total + ' Spirits owned · ' + max + ' at max level' + (c ? ' · ' + c + ' edited' : ''),
+    curioNote: (have, total, adds) => have + ' / ' + total + ' Curios owned' + (adds ? ' · ' + adds + ' to add' : ''),
+    verifyFail: 'The re-check failed; nothing was written.',
+    downloaded: n => 'Downloaded "' + n + '". Copy it over the file in the save folder (keep the old one as a backup).',
+    noPermission: 'Permission to write the file was not granted.',
+    saved: n => 'Saved. The original file before editing was downloaded to your Downloads folder: ' + n,
+  },
+  zh: {
+    locale: 'zh-CN',
+    sub: '修改等级、道行（EXP）、灵光点、灵蕴、属性丹、根器、精魄、珍玩和物品数量。所有处理都在你的电脑上完成，不会上传任何数据。',
+    warnTop: '<b>修改前请完全退出游戏</b>，否则游戏退出时会覆盖存档。存档位置：' + SAVE_PATH,
+    dropTitle: '打开存档',
+    dropHint: '点击选择，或把 <code>ArchiveSaveFile.N.sav</code> 拖到这里',
+    noInPlace: '<br>此浏览器不支持直接覆盖文件，请使用<b>下载修改后的文件</b>，再复制到存档文件夹。',
+    tabsAria: '编辑项目',
+    tab_char: '人物', tab_pills: '属性丹', tab_relics: '根器', tab_spirits: '精魄', tab_curios: '珍玩', tab_items: '物品',
+    lblLevel: '等级（Level）', lblExp: '本级道行（EXP）', lblSpark: '灵光点（未使用）', lblWill: '灵蕴',
+    addSpark: '每提升一级自动加 1 灵光点（与正常升级相同）',
+    tipChar: '提示：最自然的升一级方法是把道行设为上限，然后击杀一只怪物，游戏会自动升级并加灵光点。要升多级，请修改等级并保持勾选“自动加 1 灵光点”。总道行按游戏的标准表计算（等级 1–342）。',
+    thPill: '属性丹', thUsed: '已服用', thNewQty: '新数量', thRelic: '根器', thUpgrades: '升级', thUnlocked: '已开启',
+    thSpirit: '精魄', thCurLevel: '当前等级', thNewLevel: '新等级', thCurio: '珍玩', thOwned: '现有', thAdd: '添加', thItem: '物品',
+    allRelics: '全部开启', noRelics: '全部关闭', maxSpirits: '将所有已有精魄升到 5 级',
+    saveBtn: '保存到文件', downloadBtn: '下载修改后的文件', resetBtn: '撤销',
+    hintPills: '游戏不保存属性数值，而是每次进入游戏时按已服用的数量重新计算，超过炼制上限时也照样计算（例如“11 / 9”）。每颗的加成已在游戏中实测，同时提升多项属性的丹药除外（未实测，因此不显示数值）。只能修改至少服用过一次的丹药。',
+    hintRelics: '勾选或取消勾选各项升级，然后点击“保存到文件”。正常情况下每个周目每个根器只能开启 1 项升级；在这里开启时，写入存档的内容与在游戏中升级时游戏自己写入的完全相同。关闭某项升级不会返还点数。未使用的点数（如有）会保留，可在游戏中使用，只有该根器已开满 3/3 时才会去掉。尚未拾取的根器不在存档中，因此不会显示在这里。',
+    hintSpirits: '游戏把精魄的等级直接写在它的编号里（0–5 级），升级只是更换编号；正在装备的精魄会随之更新。也可以降级，但不能删除已有的精魄。尚未拥有的精魄（标为“未拥有”的行）可以通过选择等级来添加（已在游戏中测试：添加 5 级黑脸鬼，可以使用，保存后重新读取仍在）。',
+    hintCurios: '勾选即可添加尚未拥有的珍玩，如同刚拾取一样。每种珍玩添加 1 件；已有的珍玩不能再添加。已在游戏中测试：先添加雷火印（可佩戴，法力提升），之后添加全部 10 件缺少的珍玩；保存后重新读取全部仍在。',
+    warnItems: '<b>添加物品：</b>可以添加尚未拥有的材料、药材、种子和泡酒物（标为“未拥有”的行），最多 999。泡酒物有多件时，游戏会显示为多件独立的物品（已测试 5 件蕙性兰：泡入、取出、保存后重新读取均正常；把 3 件泡入 3 个格子，效果会叠加）。已在游戏中测试：蕙性兰可以泡酒，交梨种子可以种植。尚未拥有的丹药、丹方和要紧物事<b>不能添加</b>：丹药和要紧物事在游戏的其他地方也有记录（快捷栏、炼丹记录、任务）；丹方尚未测试，因此暂时禁止。<br><b>已有的丹药</b>（即使数量为 0）可以修改随身携带的数量。游戏不限制这个数量（例如设为 59 会显示 59/9，并且都能使用）；随身数量低于上限时，上香仍会照常从库存补充。',
+    searchPh: '按名称或 ID 搜索…', searchAria: '搜索物品', categoryAria: '物品分类', allCats: '全部分类',
+    cat: { Materials: '材料', Ingredients: '药材', Medicines: '丹药', Soaks: '泡酒物', Formulas: '丹方', Seeds: '种子', 'Key items': '要紧物事', Unknown: '未分类' },
+    field: { level: '等级', exp: '道行', spark: '灵光点', will: '灵蕴' },
+    readFail: '无法读取此文件：', dirtyTab: '有未保存的修改', noName: '（无名）',
+    checksumOk: '校验和正确', checksumBad: '校验和错误', needPicker: '请用选择文件按钮（Chrome/Edge）打开存档，才能直接覆盖',
+    addAria: n => '添加' + n, addLabel: '添加', equipped: '装备中', notOwned: '未拥有',
+    levelOpt: l => l + ' 级', newLevelAria: n => n + '的新等级', unspent: p => p + ' 点未使用', node: id => '节点 ' + id,
+    newQtyAria: n => n + '的新数量', statUp: s => '提升' + s, perPill: (per, s) => '每颗 ' + s + ' +' + per,
+    formulaNote: '丹方只要有 1 份就已学会，无需修改',
+    errInt: (n, max) => n + '：必须是 0 到 ' + max + ' 的整数', errLevel: max => '等级：必须在 1 到 ' + max + ' 之间',
+    errExp: (lv, cap) => '道行：' + lv + ' 级上限为 ' + cap + '（游戏会自动截到这个值）',
+    levelMax: max => '上限 ' + max, expBar: (a, b) => '道行条：' + a + ' / ' + b, atMaxLevel: '已满级',
+    itemNote: (n, max, c) => '存档中有 ' + n + ' 种物品 · “未拥有”的物品最多可添加 ' + max + (c ? ' · 已修改 ' + c + ' 种' : ''),
+    pillNote: (n, c, d) => '已服用 ' + n + ' 种属性丹' + (c ? ' · 已修改 ' + c + ' 种' : '') + (d ? ' · 属性将变化：' + d : ''),
+    noPills: '此存档尚未服用任何属性丹。', noRelicsYet: '此存档尚未拾取任何根器。',
+    relicNote: (r, done, total, will) => r + ' 个根器 · 已开启 ' + done + ' / ' + total + ' 项升级' + (will !== null ? ' · 保存后：' + will + ' / ' + total : ''),
+    spiritNote: (own, total, max, c) => '已拥有 ' + own + ' / ' + total + ' 个精魄 · ' + max + ' 个已满级' + (c ? ' · 已修改 ' + c + ' 个' : ''),
+    curioNote: (have, total, adds) => '已拥有 ' + have + ' / ' + total + ' 种珍玩' + (adds ? ' · 将添加 ' + adds + ' 种' : ''),
+    verifyFail: '重新检查失败，未写入任何内容。',
+    downloaded: n => '已下载“' + n + '”。请用它覆盖存档文件夹中的文件（记得保留旧文件作备份）。',
+    noPermission: '未获得写入文件的权限。',
+    saved: n => '已保存。修改前的原文件已下载到“下载”文件夹：' + n,
+  },
+};
+let lang = ['vi', 'en', 'zh'].includes(localStorage.getItem('bmwLang')) ? localStorage.getItem('bmwLang') : 'vi';
+const t = (key, ...args) => { const v = I18N[lang][key]; return typeof v === 'function' ? v(...args) : v; };
+const fmt = n => Number(n).toLocaleString(t('locale'));
+// Names of one record in the current language: the main one, plus the others shown on the small line.
+const NAME_ORDER = { vi: ['vi', 'en', 'zh'], en: ['en', 'vi', 'zh'], zh: ['zh', 'en', 'vi'] };
+const pickName = names => {
+  const all = NAME_ORDER[lang].map(k => names[k]).filter(Boolean);
+  return { main: all[0] || '', others: [...new Set(all.slice(1))].filter(n => n !== all[0]) };
+};
+
+function applyLang() {
+  document.documentElement.lang = { vi: 'vi', en: 'en', zh: 'zh-CN' }[lang];
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml);
+  for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  $('dropHint').innerHTML = t('dropHint') + (canSaveInPlace ? '' : t('noInPlace'));
+  for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  if (state) { renderHead(); relabelLists(); }
+}
+for (const b of document.querySelectorAll('.lang button')) b.addEventListener('click', () => {
+  if (b.dataset.lang === lang) return;
+  lang = b.dataset.lang;
+  localStorage.setItem('bmwLang', lang);
+  applyLang();
+});
+
+// Rebuild the tables in the new language, keeping every pending edit and the item filter.
+function relabelLists() {
+  const keep = {
+    items: new Map(state.items.map(it => [it.id, it.input.value])),
+    pills: new Map(state.pills.map(p => [p.id, p.input.value])),
+    relics: new Map(state.relicNodes.map(n => [n.id, n.input.checked])),
+    spirits: new Map(state.spirits.map(sp => [sp.base, sp.input.value])),
+    curios: new Map(state.curios.filter(c => c.input).map(c => [c.id, c.input.checked])),
+    search: $('itemSearch').value, category: $('itemCategory').value,
+  };
+  renderLists();
+  for (const it of state.items) if (keep.items.has(it.id)) it.input.value = keep.items.get(it.id);
+  for (const p of state.pills) if (keep.pills.has(p.id)) p.input.value = keep.pills.get(p.id);
+  for (const n of state.relicNodes) if (keep.relics.has(n.id)) n.input.checked = keep.relics.get(n.id);
+  for (const sp of state.spirits) if (keep.spirits.has(sp.base)) sp.input.value = keep.spirits.get(sp.base);
+  for (const c of state.curios) if (c.input && keep.curios.has(c.id)) c.input.checked = keep.curios.get(c.id);
+  $('itemSearch').value = keep.search;
+  $('itemCategory').value = keep.category;
+  filterItems();
+  update();
+}
+
+// ---------- open ----------
+
+async function pickFile() {
+  if (!canSaveInPlace) return $('fileInput').click();
+  try {
+    const [handle] = await window.showOpenFilePicker({ types: [{ description: 'Wukong save', accept: { 'application/octet-stream': ['.sav'] } }] });
+    await openFile(await handle.getFile(), handle);
+  } catch (e) { if (e.name !== 'AbortError') showMsg(e.message, false); }
+}
+
+async function openFile(file, handle = null) {
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const save = core.loadSave(bytes);
+    const orig = core.summary(save.archive);
+    state = { name: file.name, bytes, save, orig, handle, valid: core.verifyChecksum(save) };
+    render();
+    showMsg('', true);
+  } catch (e) {
+    state = null; $('editor').hidden = true;
+    alert(t('readFail') + e.message);
+  }
+}
+
+$('drop').addEventListener('click', pickFile);
+$('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFile(); } });
+$('fileInput').addEventListener('change', e => e.target.files[0] && openFile(e.target.files[0]));
+['dragover', 'dragenter'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, () => $('drop').classList.remove('over')));
+$('drop').addEventListener('drop', async e => {
+  e.preventDefault();
+  const item = e.dataTransfer.items && e.dataTransfer.items[0];
+  const handle = item && item.getAsFileSystemHandle ? await item.getAsFileSystemHandle().catch(() => null) : null;
+  const file = e.dataTransfer.files[0];
+  if (file) openFile(file, handle && handle.kind === 'file' ? handle : null);
+});
+
+// ---------- tabs ----------
+
+const tabs = [...document.querySelectorAll('.tabs [role=tab]')];
+function selectTab(tab, focus = false) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  }
+  if (focus) tab.focus();
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t));
+  t.addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) { e.preventDefault(); selectTab(tabs[(i + step + tabs.length) % tabs.length], true); }
+    if (e.key === 'Home') { e.preventDefault(); selectTab(tabs[0], true); }
+    if (e.key === 'End') { e.preventDefault(); selectTab(tabs[tabs.length - 1], true); }
+  });
+});
+// A dot on each tab that holds unsaved changes, so edits in other tabs are not forgotten.
+function markTabs(dirty) {
+  for (const tab of tabs) {
+    const on = !!dirty[tab.id.slice(4)];
+    tab.classList.toggle('dirty', on);
+    tab.title = on ? t('dirtyTab') : '';
+  }
+}
+
+// ---------- edit ----------
+
+function render() {
+  const { orig } = state;
+  $('editor').hidden = false;
+  for (const f of FIELDS) $(f).value = orig[f];
+  $('saveBtn').disabled = !state.handle;
+  renderHead();
+  renderLists();
+  $('itemSearch').value = '';
+  filterItems();
+  update();
+}
+
+function renderHead() {
+  $('charName').textContent = state.orig.name || t('noName');
+  $('fileName').textContent = state.name;
+  $('checksum').textContent = state.valid ? t('checksumOk') : t('checksumBad');
+  $('checksum').className = 'badge ' + (state.valid ? 'ok' : 'bad');
+  $('saveBtn').title = state.handle ? '' : t('needPicker');
+}
+
+function renderLists() {
+  renderItems();
+  renderPills();
+  renderRelics();
+  renderSpirits();
+  renderCurios();
+}
+
+const collator = () => new Intl.Collator(lang);
+// Name cell: main name in bold, the other names and extra facts on the small line.
+function nameCell(main, sub) {
+  const name = document.createElement('td');
+  const strong = document.createElement('strong');
+  strong.textContent = main;
+  const small = document.createElement('small');
+  small.textContent = sub.filter(Boolean).join(' · ');
+  name.append(strong, small);
+  return name;
+}
+
+// Curio rows: every curio in the game; ones not in the save get an "add" checkbox.
+function renderCurios() {
+  const owned = core.getEquipment(state.save.archive);
+  const cmp = collator();
+  state.curios = Object.keys(catalog.CURIOS).map(Number).map(id => ({ id, ...pickName(catalog.curioNames(id)), count: owned.filter(e => e.id === id).length }))
+    .sort((a, b) => (a.count > 0) - (b.count > 0) || cmp.compare(a.main, b.main));
+  $('curioRows').replaceChildren(...state.curios.map(c => {
+    const tr = document.createElement('tr');
+    tr.className = c.count ? '' : 'new';
+    const name = nameCell(c.main, [...c.others, `ID ${c.id}`]);
+    const cur = document.createElement('td');
+    cur.className = 'num';
+    cur.textContent = String(c.count);
+    const cell = document.createElement('td');
+    cell.className = 'qty';
+    if (!c.count) {
+      const label = document.createElement('label');
+      label.className = 'check';
+      c.input = Object.assign(document.createElement('input'), { type: 'checkbox' });
+      c.input.setAttribute('aria-label', t('addAria', c.main));
+      c.input.addEventListener('change', update);
+      label.append(c.input, ' ' + t('addLabel'));
+      cell.append(label);
+    }
+    tr.append(name, cur, cell);
+    return tr;
+  }));
+}
+const curioAdds = () => state.curios.filter(c => c.input && c.input.checked);
+
+// Spirit rows: every spirit in the game, with a level picker; "" = not collected (only for spirits not in the save).
+function renderSpirits() {
+  const owned = core.getSpirits(state.save.archive), equipped = core.getEquippedSpirit(state.save.archive);
+  state.spirits = Object.keys(catalog.SPIRITS).map(Number).map(base => {
+    const s = owned.find(x => x.base === base);
+    const names = { en: catalog.spiritLabel(base, 'en'), vi: catalog.spiritLabel(base, 'vi'), zh: catalog.spiritLabel(base, 'zh') };
+    if (names.zh === names.en) names.zh = '';
+    return { base, ...pickName(names), level: s ? s.level : null, equipped: !!s && s.id === equipped };
+  });
+  $('spiritRows').replaceChildren(...state.spirits.map(sp => {
+    const tr = document.createElement('tr');
+    tr.className = sp.level === null ? 'new' : '';
+    const name = nameCell(sp.main, [...sp.others, `ID ${sp.base}`, sp.equipped && t('equipped')]);
+    const cur = document.createElement('td');
+    cur.className = 'num';
+    cur.textContent = sp.level === null ? t('notOwned') : `${sp.level} / ${core.SPIRIT_MAX_LEVEL}`;
+    const cell = document.createElement('td');
+    cell.className = 'qty';
+    sp.input = document.createElement('select');
+    if (sp.level === null) sp.input.append(new Option(t('notOwned'), ''));
+    for (let l = 0; l <= core.SPIRIT_MAX_LEVEL; l++) sp.input.append(new Option(t('levelOpt', l), String(l)));
+    sp.input.value = sp.level === null ? '' : String(sp.level);
+    sp.input.setAttribute('aria-label', t('newLevelAria', sp.main));
+    sp.input.addEventListener('change', update);
+    cell.append(sp.input);
+    tr.append(name, cur, cell);
+    return tr;
+  }));
+}
+const spiritChanged = sp => sp.input.value !== (sp.level === null ? '' : String(sp.level));
+$('maxSpiritsBtn').addEventListener('click', () => {
+  for (const sp of state.spirits) if (sp.level !== null) sp.input.value = String(core.SPIRIT_MAX_LEVEL);
+  update();
+});
+
+// Relic rows: one per relic slot in the save, with a checkbox per upgrade node.
+function renderRelics() {
+  state.relics = core.getRelics(state.save.archive);
+  state.relicNodes = [];
+  $('allRelicsBtn').disabled = $('noRelicsBtn').disabled = !state.relics.length;
+  $('relicRows').replaceChildren(...state.relics.map(r => {
+    const info = catalog.info(r.id);
+    const slot = pickName({ en: info.name, vi: info.vi, zh: info.zh });
+    const tr = document.createElement('tr');
+    const name = nameCell(slot.main, [...slot.others, `ID ${r.id}`, r.point && t('unspent', r.point)]);
+    const nodes = document.createElement('td');
+    const nodeInputs = r.nodes.map(n => {
+      const node = pickName(catalog.relicNodeNames(n.id));
+      const nodeName = node.main || t('node', n.id);
+      const label = document.createElement('label');
+      label.className = 'check';
+      label.style.margin = '2px 0';
+      label.title = [...node.others, `ID ${n.id}`].join(' · ');
+      const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: n.unlocked });
+      box.setAttribute('aria-label', `${nodeName} (${slot.main})`);
+      box.addEventListener('change', update);
+      label.append(box, ` ${nodeName}`);
+      state.relicNodes.push({ id: n.id, unlocked: n.unlocked, input: box });
+      return label;
+    });
+    nodes.append(...nodeInputs);
+    const count = document.createElement('td');
+    count.className = 'num';
+    count.textContent = `${r.nodes.filter(n => n.unlocked).length} / ${r.nodes.length}`;
+    tr.append(name, nodes, count);
+    return tr;
+  }));
+}
+const relicChanged = n => n.input.checked !== n.unlocked;
+const setAllRelics = on => { for (const n of state.relicNodes) n.input.checked = on; update(); };
+$('allRelicsBtn').addEventListener('click', () => setAllRelics(true));
+$('noRelicsBtn').addEventListener('click', () => setAllRelics(false));
+
+// One editable table row: name, sub line, current count, input.
+function makeRow(it, sub) {
+  const tr = document.createElement('tr');
+  const name = nameCell(it.label, sub);
+  const cur = document.createElement('td');
+  cur.className = 'num';
+  cur.textContent = fmt(it.qty);
+  const cell = document.createElement('td');
+  cell.className = 'qty';
+  it.input = Object.assign(document.createElement('input'), { type: 'number', min: 0, step: 1, value: it.qty });
+  it.input.max = it.isNew ? catalog.ADD_MAX : core.INT32_MAX;
+  it.input.setAttribute('aria-label', t('newQtyAria', it.label));
+  it.input.addEventListener('input', update);
+  cell.append(it.input);
+  tr.append(name, cur, cell);
+  return tr;
+}
+
+// Stat pill rows: only pills the save already records as used.
+function renderPills() {
+  state.pills = core.getPills(state.save.archive).map(p => {
+    const info = catalog.info(p.id);
+    const names = pickName({ en: info.name, vi: info.vi, zh: info.zh });
+    return { ...p, info, label: names.main, others: names.others, stat: catalog.STAT_PILLS[p.id] || ['', '', null, ''] };
+  });
+  const effect = stat => { const s = statName(stat), per = stat[2]; return per === null ? s && t('statUp', s) : t('perPill', per, s); };
+  $('pillRows').replaceChildren(...state.pills.map(p => makeRow(p, [effect(p.stat), `ID ${p.id}`, ...p.others])));
+}
+
+const statName = ([en, vi, , zh]) => ({ vi, en, zh })[lang] || en;
+// Stat change the edited pill counts will give, summed per stat, e.g. "Sinh Lực Tối Đa +120".
+function pillDelta(changed) {
+  const sum = {};
+  for (const p of changed) {
+    const s = statName(p.stat), per = p.stat[2], n = Number(p.input.value.trim());
+    if (per === null || !Number.isInteger(n)) continue;
+    sum[s] = (sum[s] || 0) + (n - p.qty) * per;
+  }
+  return Object.entries(sum).filter(([, d]) => d).map(([s, d]) => `${s} ${d > 0 ? '+' : ''}${d}`).join(', ');
+}
+
+// Item rows: every item in the save, plus addable materials the save has no record for yet.
+function renderItems() {
+  const owned = core.getItems(state.save.archive);
+  const missing = catalog.ADDABLE_ITEMS.filter(id => !owned.some(it => it.id === id)).map(id => ({ id, qty: 0, isNew: true }));
+  const order = [...catalog.CATEGORIES, 'Unknown'];
+  const cmp = collator();
+  state.items = [...owned, ...missing].map(it => ({ ...it, info: catalog.info(it.id) }))
+    .map(it => { const n = pickName({ en: it.info.name, vi: it.info.vi, zh: it.info.zh }); return { ...it, label: n.main, others: n.others }; })
+    .sort((a, b) => order.indexOf(a.info.category) - order.indexOf(b.info.category) || cmp.compare(a.label, b.label));
+
+  $('itemRows').replaceChildren(...state.items.map(it => {
+    const tr = makeRow(it, [t('cat')[it.info.category] || it.info.category, `ID ${it.id}`, ...it.others]);
+    tr.className = it.isNew ? 'new' : '';
+    tr.dataset.search = `${it.info.vi} ${it.info.name} ${it.info.zh} ${it.id}`.toLowerCase();
+    tr.dataset.category = it.info.category;
+    if (it.info.category === 'Formulas') {
+      // A formula is learned once and never consumed; changing its count does nothing useful.
+      it.input.disabled = true;
+      it.input.title = t('formulaNote');
+    }
+    return tr;
+  }));
+
+  const cats = order.filter(c => state.items.some(it => it.info.category === c));
+  $('itemCategory').replaceChildren(new Option(t('allCats'), ''), ...cats.map(c => new Option(t('cat')[c] || c, c)));
+}
+
+function filterItems() {
+  const q = $('itemSearch').value.trim().toLowerCase(), cat = $('itemCategory').value;
+  for (const tr of $('itemRows').children) tr.hidden = !tr.dataset.search.includes(q) || (cat && tr.dataset.category !== cat);
+}
+$('itemSearch').addEventListener('input', filterItems);
+$('itemCategory').addEventListener('change', filterItems);
+
+const itemChanged = it => it.input.value.trim() !== String(it.qty);
+
+function readValues() {
+  const v = {}, errors = [];
+  for (const f of FIELDS) {
+    const raw = $(f).value.trim();
+    const n = Number(raw);
+    if (!/^\d+$/.test(raw) || n > core.INT32_MAX) errors.push(t('errInt', t('field')[f], core.INT32_MAX));
+    if (f === 'level' && (n < 1 || n > core.MAX_LEVEL)) errors.push(t('errLevel', core.MAX_LEVEL));
+    v[f] = n;
+  }
+  const cap = core.maxExp(v.level);
+  if (!errors.length && v.exp > cap) errors.push(t('errExp', v.level, cap));
+  const counts = rows => {
+    const out = [];
+    for (const it of rows.filter(itemChanged)) {
+      const raw = it.input.value.trim(), n = Number(raw), max = Number(it.input.max);
+      if (!/^\d+$/.test(raw) || n > max) errors.push(t('errInt', it.label, max));
+      else out.push({ id: it.id, qty: n });
+    }
+    return out;
+  };
+  return { v, items: counts(state.items), pills: counts(state.pills), errors };
+}
+
+let lastLevel = null;
+function onLevelInput() {
+  // Keep Spark in step with the level change while the box is ticked.
+  const level = Number($('level').value);
+  if ($('addSpark').checked && Number.isInteger(level) && lastLevel !== null) {
+    const gainedBefore = Math.max(0, lastLevel - state.orig.level);
+    const gainedNow = Math.max(0, level - state.orig.level);
+    const spark = Number($('spark').value);
+    if (Number.isInteger(spark)) $('spark').value = Math.max(0, spark + gainedNow - gainedBefore);
+  }
+  if (Number(state.orig.level) !== level && $('exp').value === String(state.orig.exp)) $('exp').value = 0;
+  if (Number(state.orig.level) === level && $('exp').value === '0') $('exp').value = state.orig.exp;
+  lastLevel = level;
+  update();
+}
+
+function update() {
+  if (!state) return;
+  lastLevel = lastLevel ?? state.orig.level;
+  const { orig } = state;
+  const { v, errors } = readValues();
+  for (const f of FIELDS) $(f).classList.toggle('changed', String(orig[f]) !== $(f).value.trim());
+
+  const gained = v.level - orig.level;
+  $('levelNote').textContent = gained ? `${orig.level} → ${v.level}` : t('levelMax', core.MAX_LEVEL);
+  const need = core.expToNext(v.level);
+  $('expNote').textContent = need ? t('expBar', fmt(v.exp), fmt(need)) : t('atMaxLevel');
+  $('sparkNote').textContent = v.spark !== orig.spark ? `${orig.spark} → ${v.spark}` : '';
+
+  const changedItems = state.items.filter(itemChanged);
+  const changedPills = state.pills.filter(itemChanged);
+  for (const it of [...state.items, ...state.pills]) it.input.classList.toggle('changed', itemChanged(it));
+  $('itemNote').textContent = t('itemNote', state.items.filter(it => !it.isNew).length, catalog.ADD_MAX, changedItems.length);
+  $('pillNote').textContent = state.pills.length ? t('pillNote', state.pills.length, changedPills.length, pillDelta(changedPills)) : t('noPills');
+  const changedRelics = state.relicNodes.filter(relicChanged);
+  for (const n of state.relicNodes) n.input.parentElement.classList.toggle('changed', relicChanged(n));
+  const total = state.relicNodes.length, done = state.relicNodes.filter(n => n.unlocked).length;
+  const will = state.relicNodes.filter(n => n.input.checked).length;
+  $('relicNote').textContent = !state.relics.length ? t('noRelicsYet') : t('relicNote', state.relics.length, done, total, changedRelics.length ? will : null);
+  const changedSpirits = state.spirits.filter(spiritChanged);
+  for (const sp of state.spirits) sp.input.classList.toggle('changed', spiritChanged(sp));
+  const ownedSpirits = state.spirits.filter(sp => sp.level !== null);
+  $('spiritNote').textContent = t('spiritNote', ownedSpirits.length, state.spirits.length,
+    ownedSpirits.filter(sp => sp.level === core.SPIRIT_MAX_LEVEL).length, changedSpirits.length);
+  const adds = curioAdds();
+  const missingCurios = state.curios.filter(c => !c.count).length;
+  $('curioNote').textContent = t('curioNote', state.curios.length - missingCurios, state.curios.length, adds.length);
+  const charDirty = FIELDS.some(f => String(orig[f]) !== $(f).value.trim());
+  markTabs({ char: charDirty, pills: changedPills.length > 0, relics: changedRelics.length > 0,
+    spirits: changedSpirits.length > 0, curios: adds.length > 0, items: changedItems.length > 0 });
+  const dirty = adds.length > 0 || FIELDS.some(f => String(orig[f]) !== $(f).value.trim()) || changedItems.length > 0 || changedPills.length > 0 ||
+    changedRelics.length > 0 || changedSpirits.length > 0;
+  $('resetBtn').disabled = !dirty;
+  $('downloadBtn').disabled = errors.length > 0;
+  $('saveBtn').disabled = !state.handle || errors.length > 0 || (!dirty && state.valid);
+  if (errors.length) showMsg(errors.join('\n'), false); else if ($('msg').classList.contains('bad')) showMsg('', true);
+}
+
+$('level').addEventListener('input', onLevelInput);
+['exp', 'spark', 'will'].forEach(f => $(f).addEventListener('input', update));
+$('addSpark').addEventListener('change', () => { $('spark').value = state.orig.spark; lastLevel = state.orig.level; onLevelInput(); });
+$('resetBtn').addEventListener('click', () => { lastLevel = null; render(); showMsg('', true); });
+
+// ---------- build & verify ----------
+
+function buildEdited() {
+  const { v, items, pills, errors } = readValues();
+  if (errors.length) throw new Error(errors.join('\n'));
+  const { orig } = state;
+  const save = core.loadSave(state.bytes); // fresh copy; the original bytes stay untouched
+  let a = save.archive;
+  if (v.level !== orig.level) a = core.setLevel(a, v.level);
+  if (v.exp !== Number(core.getExp(a))) a = core.setExp(a, v.exp);
+  if (v.spark !== Number(core.getSpark(a))) a = core.setSpark(a, v.spark);
+  if (v.will !== orig.will) a = core.setMoney(a, core.MONEY_WILL, v.will);
+  for (const it of items) a = core.setItem(a, it.id, it.qty);
+  for (const p of pills) a = core.setPill(a, p.id, p.qty);
+  const relicEdits = state.relicNodes.filter(relicChanged).map(n => ({ id: n.id, on: n.input.checked }));
+  for (const e of relicEdits) a = core.setRelicNode(a, e.id, e.on);
+  const spiritEdits = state.spirits.filter(spiritChanged).map(sp => ({ base: sp.base, level: Number(sp.input.value) }));
+  for (const e of spiritEdits) a = core.setSpiritLevel(a, e.base, e.level);
+  const added = curioAdds().map(c => c.id);
+  const equipBefore = core.getEquipment(a);
+  for (const id of added) a = core.addEquipment(a, id);
+  save.archive = a;
+  const out = core.serializeSave(save);
+
+  const check = core.loadSave(out);
+  const s = core.summary(check.archive);
+  // Every record must read back as the original count, or the new count where it was edited.
+  const matches = (rows, edits, read) => {
+    const want = new Map(rows.map(it => [it.id, it.qty]));
+    for (const it of edits) want.set(it.id, it.qty);
+    const got = new Map(read(check.archive).map(it => [it.id, it.qty]));
+    return [...want].every(([id, q]) => (got.get(id) ?? 0) === q) && [...got.keys()].every(id => want.has(id));
+  };
+  const ok = matches(state.items, items, core.getItems) && matches(state.pills, pills, core.getPills);
+  const relics = core.getRelics(check.archive);
+  // Every node must read back as its ticked state, with a matching talent entry.
+  const gotNodes = new Map(relics.flatMap(r => r.nodes).map(n => [n.id, n.unlocked]));
+  const talents = new Set(core.getTalents(check.archive).map(t => t.id));
+  const relicsOk = relics.length === state.relics.length &&
+    state.relicNodes.every(n => gotNodes.get(n.id) === n.input.checked && talents.has(n.id) === n.input.checked);
+  // Curios: the old equipment list is untouched and each ticked curio follows it once, in order.
+  const eqAfter = core.getEquipment(check.archive);
+  const curiosOk = JSON.stringify(eqAfter.slice(0, equipBefore.length)) === JSON.stringify(equipBefore) &&
+    JSON.stringify(eqAfter.slice(equipBefore.length).map(e => e.id)) === JSON.stringify(added);
+  const gotSpirits = new Map(core.getSpirits(check.archive).map(x => [x.base, x.level]));
+  const spiritsOk = state.spirits.every(sp => {
+    const e = spiritEdits.find(x => x.base === sp.base);
+    return (gotSpirits.get(sp.base) ?? null) === (e ? e.level : sp.level);
+  }) && [...gotSpirits.keys()].every(b => state.spirits.some(sp => sp.base === b) || core.getSpirits(state.save.archive).some(x => x.base === b));
+  if (!core.verifyChecksum(check) || FIELDS.some(f => s[f] !== v[f]) || !ok || !relicsOk || !spiritsOk || !curiosOk) throw new Error(t('verifyFail'));
+  return { out, values: v };
+}
+
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+function download(bytes, filename) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('downloadBtn').addEventListener('click', () => {
+  try {
+    const { out } = buildEdited();
+    download(out, state.name);
+    showMsg(t('downloaded', state.name), true);
+  } catch (e) { showMsg(e.message, false); }
+});
+
+$('saveBtn').addEventListener('click', async () => {
+  try {
+    const { out } = buildEdited();
+    if (await state.handle.queryPermission({ mode: 'readwrite' }) !== 'granted' &&
+        await state.handle.requestPermission({ mode: 'readwrite' }) !== 'granted') throw new Error(t('noPermission'));
+    const backupName = `${state.name}.bak-${stamp()}`;
+    download(state.bytes, backupName); // keep the pre-edit file in Downloads
+    const w = await state.handle.createWritable();
+    await w.write(out); await w.close();
+    await openFile(await state.handle.getFile(), state.handle);
+    lastLevel = null;
+    showMsg(t('saved', backupName), true);
+  } catch (e) { showMsg(e.message, false); }
+});
+
+function showMsg(text, ok) { $('msg').textContent = text; $('msg').className = 'msg ' + (ok ? 'ok' : 'bad'); }
+
+applyLang();
+</script>
+</body>
+</html>

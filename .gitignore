@@ -1,0 +1,11 @@
+# build output (node tools/build-standalone.js)
+release/
+dist/
+# local notes and plans
+plans/
+docs/chuong-*.md
+docs/sau-chuong-*.md
+# save files and backups
+*.sav
+*.sav.bak-*
+node_modules/
