@@ -460,6 +460,29 @@
     return setCounter(out, COUNTER_EQUIP, serial);
   }
 
+  // Curio slots (loadout field 10): one {1: curio id, 2: serial, 3: slot index} per slot, empty slots included.
+  // The game appends a slot as the story unlocks it (the 4th came after Yin Tiger); its UI has labels for 5.
+  // Verified in game: a 5th empty slot appended this way showed up, took a curio and survived a save/reload.
+  const LOADOUT_CURIOS = 10;
+  const CURIO_SLOT_MAX = 5;
+  const curioSlotsField = archive => decode(readAt(archive, LOADOUT)).find(isRecord(LOADOUT_CURIOS));
+  const getCurioSlots = archive => {
+    const f = curioSlotsField(archive);
+    return f ? decode(f.bytes).filter(isRecord(2)).length : 0;
+  };
+  // Raise the slot count to n by appending empty slots; existing slots and what they hold are kept.
+  function setCurioSlots(archive, n) {
+    const have = getCurioSlots(archive);
+    if (!curioSlotsField(archive)) throw new Error('no curio slots in this save yet');
+    if (!Number.isInteger(n) || n < have || n > CURIO_SLOT_MAX) throw new Error(`curio slots can only be raised, from ${have} up to ${CURIO_SLOT_MAX}`);
+    return editAt(archive, LOADOUT, loadout => encode(decode(loadout).map(f => {
+      if (!isRecord(LOADOUT_CURIOS)(f)) return f;
+      const slots = decode(f.bytes);
+      for (let i = have; i < n; i++) slots.push({ num: 2, wire: 2, bytes: encode([{ num: 3, wire: 0, value: BigInt(i) }]) });
+      return { ...f, bytes: encode(slots) };
+    })));
+  }
+
   const getEquippedSpirit = archive => {
     const f = decode(readAt(archive, LOADOUT)).find(isRecord(LOADOUT_SPIRIT));
     return f ? Number(varintOf(decode(f.bytes), 1)) : 0;
@@ -510,7 +533,7 @@
     loadSave, serializeSave, verifyChecksum, summary,
     getMoney, setMoney, getItems, setItem, getPills, setPill, getSpark, setSpark, getExp, setExp, getLevel, setLevel,
     getRelics, getTalents, setRelicNode, unlockAllRelics,
-    getCounter, COUNTER_EQUIP, COUNTER_SPIRIT, getEquipment, addEquipment,
+    getCounter, COUNTER_EQUIP, COUNTER_SPIRIT, getEquipment, addEquipment, CURIO_SLOT_MAX, getCurioSlots, setCurioSlots,
     SPIRIT_MAX_LEVEL, getSpirits, setSpiritLevel, getEquippedSpirit, spiritId,
   };
 });

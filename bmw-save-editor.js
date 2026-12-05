@@ -72,7 +72,10 @@ Usage:
   node bmw-save-editor.js max-spirits [--file <save.sav>]     raise every collected spirit to level 5
   node bmw-save-editor.js curios [--file <save.sav>]          list curios (owned count, or not collected)
   node bmw-save-editor.js add-curio <id>... | all [--file <save.sav>]
-                                   add curios you have not collected yet, as new pickups ("all" = every missing one)
+                                   add curios as new pickups: missing ones, or another copy of one you own
+                                   (repeat an id for several copies; "all" = every missing one)
+  node bmw-save-editor.js set-curio-slots <n> [--file <save.sav>]
+                                   raise the number of curio slots, up to 5 (new slots are empty)
   node bmw-save-editor.js set-money <type> <amount> [--file <save.sav>]
   node bmw-save-editor.js dump-role [--file <save.sav>]     raw role section, for research
 
@@ -144,6 +147,7 @@ function main(argv) {
     return 0;
   }
   if (cmd === 'curios') {
+    console.log(`Curio slots: ${core.getCurioSlots(save.archive)} / ${core.CURIO_SLOT_MAX}`);
     const owned = core.getEquipment(save.archive);
     for (const [id, [en, vi]] of Object.entries(catalog.CURIOS)) {
       const n = owned.filter(e => e.id === Number(id)).length;
@@ -256,18 +260,15 @@ function main(argv) {
       ? Object.keys(catalog.CURIOS).map(Number).filter(id => !has(save.archive, id))
       : rest.map(r => parseAmount(r, 'curio id'));
     if (!ids.length) throw new Error(rest[0] === 'all' ? 'every curio is already in the save' : 'give at least one curio id');
-    for (const id of ids) {
-      if (!catalog.CURIOS[id]) throw new Error(`${id} is not a curio; see "curios"`);
-      if (has(save.archive, id)) throw new Error(`${catalog.CURIOS[id][0]} is already in the save`);
-    }
-    if (new Set(ids).size !== ids.length) throw new Error('a curio id is repeated');
-    for (const id of ids) console.log(`Adding ${id}  ${catalog.CURIOS[id][0]} - ${catalog.CURIOS[id][1]}`);
-    label = 'Curios added';
-    apply = a => ids.reduce(core.addEquipment, a);
-    read = a => ids.filter(id => has(a, id)).length;
-    target = ids.length;
-    // Exactly one new record with the next serial; everything else unchanged.
+    for (const id of ids) if (!catalog.CURIOS[id]) throw new Error(`${id} is not a curio; see "curios"`);
     const before = core.getEquipment(save.archive);
+    const count = (a, id) => core.getEquipment(a).filter(e => e.id === id).length;
+    for (const id of ids) console.log(`Adding ${id}  ${catalog.CURIOS[id][0]} - ${catalog.CURIOS[id][1]} (owned x${count(save.archive, id)})`);
+    label = 'Curio records added';
+    apply = a => ids.reduce(core.addEquipment, a);
+    read = a => core.getEquipment(a).length - before.length;
+    target = ids.length;
+    // One new record per id, each with the next serial; everything else unchanged.
     const rest_ = a => JSON.stringify([core.summary(a), core.getItems(a), core.getPills(a), core.getRelics(a), core.getSpirits(a)]);
     const beforeRest = rest_(save.archive);
     extraCheck = a => {
@@ -276,6 +277,16 @@ function main(argv) {
         JSON.stringify(added.map(e => e.id)) === JSON.stringify(ids) &&
         added.every((e, i) => e.serial === core.getCounter(a, core.COUNTER_EQUIP) - ids.length + 1 + i) && rest_(a) === beforeRest;
     };
+  } else if (cmd === 'set-curio-slots') {
+    const n = parseAmount(rest[0], 'slot count');
+    label = 'Curio slots';
+    apply = a => core.setCurioSlots(a, n);
+    read = core.getCurioSlots;
+    target = n;
+    // Only empty slots are appended; equipment and everything else stay the same.
+    const rest_ = a => JSON.stringify([core.summary(a), core.getItems(a), core.getPills(a), core.getRelics(a), core.getSpirits(a), core.getEquipment(a)]);
+    const before = rest_(save.archive);
+    extraCheck = a => rest_(a) === before;
   } else if (cmd === 'set-spirit' || cmd === 'max-spirits') {
     const owned = core.getSpirits(save.archive);
     const levels = a => JSON.stringify(core.getSpirits(a).map(s => [s.base, s.level, s.order]));

@@ -31,7 +31,7 @@ Các phần sửa được chia thành 6 tab:
 | Đan tăng chỉ số | Số viên đã dùng của từng loại đan |
 | Căn Khí | Ô tick từng nâng cấp, nút **Mở toàn bộ** / **Tắt toàn bộ** |
 | Tinh Phách | Ô chọn cấp từng Tinh Phách, nút nâng tất cả lên cấp 5 |
-| Báu Vật | Ô **Thêm** cho món chưa có |
+| Báu Vật | Ô **Thêm**: số món muốn thêm (0–99), cả món chưa có lẫn bản sao món đã có; ô **Số ô Báu Vật** (tối đa 5) |
 | Vật phẩm | Tìm theo tên/ID, lọc theo nhóm, sửa số lượng hoặc thêm món chưa có |
 
 - Tab có thay đổi chưa lưu hiện dấu chấm cạnh tên.
@@ -60,7 +60,8 @@ Cột "Trong game" là kết quả đã thử trên save thật.
 | Căn Khí: bật/tắt từng nâng cấp | `relics`, `set-relic <mã nút> on\|off` | Ô tick từng nâng cấp, nút **Tắt toàn bộ** | Đã kiểm tra |
 | Tinh Phách: nâng cấp | `spirits`, `max-spirits`, `set-spirit <id> <cấp>` | Ô chọn cấp, nút **Nâng mọi Tinh Phách đã có lên cấp 5** | Đã kiểm tra |
 | Tinh Phách: thêm con chưa có | `set-spirit <id> <cấp>` | Chọn cấp ở dòng "chưa có" | Đã kiểm tra |
-| Báu Vật: thêm món chưa có | `curios`, `add-curio <id>... \| all` | Tab Báu Vật, ô **Thêm** | Đã kiểm tra |
+| Báu Vật: thêm món chưa có hoặc bản sao | `curios`, `add-curio <id>... \| all` | Tab Báu Vật, ô **Thêm** | Đã kiểm tra |
+| Báu Vật: tăng số ô trang bị | `set-curio-slots <n>` | Tab Báu Vật, ô **Số ô Báu Vật** | Đã kiểm tra |
 
 ### Đan tăng chỉ số
 
@@ -87,7 +88,9 @@ Mỗi Căn Khí có 3 nâng cấp; bình thường mỗi lượt chơi (NG, NG+1
 
 ### Báu Vật
 
-- Chỉ thêm được Báu Vật chưa có (mã 160xx), mỗi món 1 cái, như thể vừa nhặt được. Món đã có thì bị từ chối. Đã thử trong game với cả 10 món còn thiếu.
+- Thêm được Báu Vật (mã 160xx) như thể vừa nhặt được, kể cả bản sao của món đã có. Mỗi bản là một món riêng với số thứ tự mới. CLI: lặp mã để thêm nhiều bản (`add-curio 16034 16034`); `add-curio all` chỉ thêm các món còn thiếu.
+- Số ô trang bị Báu Vật được lưu thành danh sách ô trong phần trang bị của nhân vật, mỗi ô một mục (kể cả ô trống), không phải một con số. Game tự thêm ô theo tiến trình (ô thứ 4 có sau khi đánh Dần Hổ); giao diện game có nhãn tới 珍玩·五 nên editor cho tối đa 5 ô. Editor chỉ tăng số ô, ô mới để trống. Đã thử trong game: thêm ô thứ 5, đeo được Báu Vật vào ô đó, còn sau khi lưu và tải lại.
+- Đã thử trong game: thêm cả 10 món còn thiếu; thêm bản sao Lôi Hỏa Ấn lên 4 cái, đeo cả 4 cùng lúc được và Pháp Lực cộng dồn; tất cả còn sau khi lưu và tải lại.
 - Áo giáp và gậy chưa hỗ trợ: gậy có thêm dữ liệu riêng, và nâng cấp trang bị trong game tạo ra món có mã khác.
 
 ### Vật phẩm
