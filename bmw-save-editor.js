@@ -74,6 +74,9 @@ Usage:
   node bmw-save-editor.js add-curio <id>... | all [--file <save.sav>]
                                    add curios as new pickups: missing ones, or another copy of one you own
                                    (repeat an id for several copies; "all" = every missing one)
+  node bmw-save-editor.js set-curio <id> <count> [--file <save.sav>]
+                                   set how many of a curio you own: copies are added, or removed (unworn ones
+                                   first, newest first; a worn copy is taken out of its slot before it is deleted)
   node bmw-save-editor.js set-curio-slots <n> [--file <save.sav>]
                                    raise the number of curio slots, up to 5 (new slots are empty)
   node bmw-save-editor.js set-money <type> <amount> [--file <save.sav>]
@@ -277,6 +280,21 @@ function main(argv) {
         JSON.stringify(added.map(e => e.id)) === JSON.stringify(ids) &&
         added.every((e, i) => e.serial === core.getCounter(a, core.COUNTER_EQUIP) - ids.length + 1 + i) && rest_(a) === beforeRest;
     };
+  } else if (cmd === 'set-curio') {
+    const id = parseAmount(rest[0], 'curio id'), want = parseAmount(rest[1], 'count');
+    if (!catalog.CURIOS[id]) throw new Error(`${id} is not a curio; see "curios"`);
+    const count = a => core.getEquipment(a).filter(e => e.id === id).length;
+    const have = count(save.archive);
+    if (want === have) throw new Error(`already ${have}`);
+    console.log(`${catalog.CURIOS[id][0]} - ${catalog.CURIOS[id][1]}: ${have} -> ${want}`);
+    label = `${catalog.CURIOS[id][0]} owned`;
+    apply = a => core.setCurioCount(a, id, want);
+    read = count;
+    target = want;
+    // Only this curio's copies change (and slots that held a removed copy); nothing else in the save may change.
+    const rest_ = a => JSON.stringify([core.summary(a), core.getItems(a), core.getPills(a), core.getRelics(a), core.getSpirits(a)]);
+    const before = rest_(save.archive), origArchive = save.archive;
+    extraCheck = a => rest_(a) === before && core.curioEditOk(origArchive, a, new Map([[id, want]]));
   } else if (cmd === 'set-curio-slots') {
     const n = parseAmount(rest[0], 'slot count');
     label = 'Curio slots';

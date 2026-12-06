@@ -13,7 +13,7 @@ The interface is available in **Tiếng Việt / English / 中文**.
 | Stat Pills | How many of each stat pill count as used (the game rebuilds the stats from it) |
 | Relics | Turn any relic upgrade on or off, or unlock all 18 at once (normally one per playthrough) |
 | Spirits | Set any spirit's level 0–5, add spirits you have not collected |
-| Curios | Add curios, including extra copies of ones you own (copies can be worn together and stack); raise curio slots up to 5 |
+| Curios | Set how many of each curio you own: add copies (worn together, they stack) or remove them (0 takes it off its slot first); raise curio slots up to 5 |
 | Items | Change item counts; add missing Materials, Ingredients, Seeds and Soaks |
 
 Every feature was tested in game on a real save. Before writing, the editor reads the new file back and checks

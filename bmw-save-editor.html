@@ -265,7 +265,7 @@ const I18N = {
     addSpark: 'Tự cộng 1 Điểm Linh Quang cho mỗi cấp tăng thêm (giống lên cấp thật)',
     tipChar: 'Mẹo: cách tự nhiên nhất để lên 1 cấp là đặt Đạo Hạnh bằng mức tối đa rồi giết một con quái, game tự lên cấp và cộng Điểm Linh Quang. Muốn lên nhiều cấp thì đổi Cấp Độ và giữ ô "Tự cộng 1 Điểm Linh Quang". Tổng Đạo Hạnh được tính theo bảng chuẩn của game (cấp 1–342).',
     thPill: 'Đan tăng chỉ số', thUsed: 'Đã dùng', thNewQty: 'Số mới', thRelic: 'Căn Khí', thUpgrades: 'Nâng cấp', thUnlocked: 'Đã mở',
-    thSpirit: 'Tinh Phách', thCurLevel: 'Cấp hiện tại', thNewLevel: 'Cấp mới', thCurio: 'Báu Vật', thOwned: 'Hiện có', thAdd: 'Thêm', thItem: 'Vật phẩm',
+    thSpirit: 'Tinh Phách', thCurLevel: 'Cấp hiện tại', thNewLevel: 'Cấp mới', thCurio: 'Báu Vật', thOwned: 'Hiện có', thAdd: 'Số lượng', thItem: 'Vật phẩm',
     allRelics: 'Mở toàn bộ', noRelics: 'Tắt toàn bộ', maxSpirits: 'Nâng mọi Tinh Phách đã có lên cấp 5',
     saveBtn: 'Lưu vào file', downloadBtn: 'Tải file đã sửa', resetBtn: 'Hoàn tác',
     hintPills: 'Game không lưu chỉ số mà tính lại từ số viên đã dùng mỗi lần vào game, và vẫn tính khi vượt mức luyện tối đa (ví dụ "11 / 9"). Mức tăng mỗi viên đã được đo trong game, trừ loại tăng nhiều chỉ số cùng lúc (chưa đo nên không hiện con số). Chỉ sửa được loại đan bạn đã dùng ít nhất một lần.',
@@ -273,14 +273,14 @@ const I18N = {
     hintSpirits: 'Game ghi cấp Tinh Phách ngay trong mã của nó (cấp 0–5), nâng cấp chỉ là đổi mã; Tinh Phách đang trang bị được đổi theo. Hạ cấp cũng được, nhưng không xoá được Tinh Phách đã có. Tinh Phách chưa có (dòng "chưa có") thêm được bằng cách chọn cấp (đã thử trong game: thêm Hắc Thiểm Quỷ cấp 5, dùng được và còn sau khi lưu lại).',
     lblCurioSlots: 'Số ô Báu Vật', curioSlotNote: (have, max) => 'Hiện có ' + have + ' ô, tối đa ' + max + '. Chỉ tăng được; ô mới để trống. Đã thử trong game: thêm ô thứ 5, đeo được, còn sau khi lưu lại.',
     errSlots: (have, max) => 'Số ô Báu Vật: phải là số nguyên từ ' + have + ' đến ' + max,
-    hintCurios: 'Nhập số món muốn thêm cho mỗi Báu Vật, như thể vừa nhặt được; món đã có cũng thêm được bản sao. Đã thử trong game: thêm cả 10 Báu Vật còn thiếu, và thêm bản sao Lôi Hỏa Ấn lên 4 cái; đeo cả 4 cùng lúc được, Pháp Lực cộng dồn, tất cả còn sau khi lưu lại.',
+    hintCurios: 'Nhập số món muốn có cho mỗi Báu Vật. Tăng thì thêm bản sao như thể vừa nhặt được; giảm thì xoá bản đang không đeo trước, bản mới nhất trước; đặt 0 thì tháo khỏi ô (ô để trống) rồi xoá hết. Đã thử trong game: thêm cả 10 Báu Vật còn thiếu; 4 Lôi Hỏa Ấn đeo cùng lúc được, Pháp Lực cộng dồn; đặt Xa Cừ Bội đang đeo về 0 và 103 Lôi Hỏa Ấn về 4; tất cả đúng sau khi lưu lại.',
     warnItems: '<b>Thêm vật phẩm:</b> thêm được Nguyên Liệu, Thảo Dược, Hạt Giống và Nguyên Liệu Ngâm Rượu bạn chưa có (dòng ghi "chưa có"), tối đa 999. Nguyên Liệu Ngâm Rượu có nhiều cái thì game hiện thành nhiều món riêng (đã thử 5 Huệ Tính Lan: ngâm, tháo và lưu lại bình thường; ngâm 3 cái vào 3 ô thì tác dụng cộng dồn). Đã thử trong game: Huệ Tính Lan ngâm rượu được, Hạt Giống Giao Lê gieo được. Đan Dược, Công Thức và Vật Phẩm Quan Trọng chưa có thì <b>không thêm được</b>: Đan Dược và Vật Phẩm Quan Trọng còn được game ghi ở chỗ khác (ô dùng nhanh, lịch sử luyện đan, nhiệm vụ); Công Thức chưa được thử nên tạm chặn.<br><b>Đan Dược đã có</b> (kể cả đang là 0) thì sửa được số mang theo người. Game không giới hạn số này (ví dụ đặt 59 thì hiện 59/9 và dùng được hết); khi số mang theo còn dưới mức tối đa, dâng hương sẽ nạp thêm từ kho như bình thường.',
     searchPh: 'Tìm theo tên hoặc ID…', searchAria: 'Tìm vật phẩm', categoryAria: 'Nhóm vật phẩm', allCats: 'Tất cả nhóm',
     cat: { Materials: 'Nguyên Liệu', Ingredients: 'Thảo Dược', Medicines: 'Đan Dược', Soaks: 'Nguyên Liệu Ngâm Rượu', Formulas: 'Công Thức', Seeds: 'Hạt Giống', 'Key items': 'Vật Phẩm Quan Trọng', Unknown: 'Chưa rõ' },
     field: { level: 'Cấp Độ', exp: 'Đạo Hạnh', spark: 'Điểm Linh Quang', will: 'Linh Uẩn' },
     readFail: 'Không đọc được file này: ', dirtyTab: 'Có thay đổi chưa lưu', noName: '(không tên)',
     checksumOk: 'Checksum hợp lệ', checksumBad: 'Checksum sai', needPicker: 'Mở file bằng nút chọn file (Chrome/Edge) để ghi đè trực tiếp',
-    addAria: n => 'Thêm ' + n, equipped: 'đang trang bị', notOwned: 'chưa có',
+    addAria: n => 'Số lượng ' + n, equipped: 'đang trang bị', notOwned: 'chưa có',
     levelOpt: l => 'Cấp ' + l, newLevelAria: n => 'Cấp mới cho ' + n, unspent: p => p + ' điểm chưa dùng', node: id => 'Nút ' + id,
     newQtyAria: n => 'Số lượng mới cho ' + n, statUp: s => 'Tăng ' + s, perPill: (per, s) => '+' + per + ' ' + s + ' mỗi viên',
     formulaNote: 'Công thức chỉ cần 1 là đã học, không cần sửa',
@@ -292,7 +292,7 @@ const I18N = {
     noPills: 'Save này chưa dùng viên đan tăng chỉ số nào.', noRelicsYet: 'Save này chưa nhặt Căn Khí nào.',
     relicNote: (r, done, total, will) => r + ' Căn Khí · đã mở ' + done + ' / ' + total + ' nâng cấp' + (will !== null ? ' · sau khi lưu: ' + will + ' / ' + total : ''),
     spiritNote: (own, total, max, c) => 'Đã có ' + own + ' / ' + total + ' Tinh Phách · ' + max + ' đã cấp tối đa' + (c ? ' · ' + c + ' Tinh Phách đã sửa' : ''),
-    curioNote: (have, total, adds) => 'Đã có ' + have + ' / ' + total + ' loại Báu Vật' + (adds ? ' · sẽ thêm ' + adds + ' món' : ''),
+    curioNote: (have, total, adds) => 'Đã có ' + have + ' / ' + total + ' loại Báu Vật' + (adds ? ' · sẽ đổi ' + adds + ' loại' : ''),
     verifyFail: 'Kiểm tra lại thất bại, không ghi gì cả.',
     downloaded: n => 'Đã tải "' + n + '". Chép file này đè lên file trong thư mục save (nhớ giữ bản cũ để backup).',
     noPermission: 'Không được cấp quyền ghi file.',
@@ -311,7 +311,7 @@ const I18N = {
     addSpark: 'Add 1 Spark for each level gained (like a real level-up)',
     tipChar: 'Tip: the most natural way to gain one level is to set EXP to the maximum and defeat an enemy; the game levels up and adds a Spark itself. To gain several levels, change Level and keep "Add 1 Spark" ticked. Total EXP follows the game\'s standard table (levels 1–342).',
     thPill: 'Stat pill', thUsed: 'Used', thNewQty: 'New count', thRelic: 'Relic', thUpgrades: 'Upgrades', thUnlocked: 'Unlocked',
-    thSpirit: 'Spirit', thCurLevel: 'Current level', thNewLevel: 'New level', thCurio: 'Curio', thOwned: 'Owned', thAdd: 'Add', thItem: 'Item',
+    thSpirit: 'Spirit', thCurLevel: 'Current level', thNewLevel: 'New level', thCurio: 'Curio', thOwned: 'Owned', thAdd: 'Count', thItem: 'Item',
     allRelics: 'Unlock all', noRelics: 'Lock all', maxSpirits: 'Raise every owned Spirit to level 5',
     saveBtn: 'Save to file', downloadBtn: 'Download edited file', resetBtn: 'Undo',
     hintPills: 'The game does not store stats; it rebuilds them from the number of pills used every time it loads, even past the brewing cap (e.g. "11 / 9"). The gain per pill was measured in game, except for the pill that raises several stats at once (not measured, so no number is shown). Only pills you have used at least once can be edited.',
@@ -319,14 +319,14 @@ const I18N = {
     hintSpirits: 'The game stores a Spirit\'s level inside its ID (levels 0–5), so upgrading just swaps the ID; the equipped Spirit follows. Lowering the level also works, but owned Spirits cannot be removed. Spirits you do not have (rows marked "not owned") can be added by picking a level (tested in game: Charface added at level 5, usable and still there after saving).',
     lblCurioSlots: 'Curio slots', curioSlotNote: (have, max) => have + ' slots now, up to ' + max + '. Can only be raised; new slots are empty. Tested in game: a 5th slot added, wearable, still there after saving.',
     errSlots: (have, max) => 'Curio slots: must be a whole number from ' + have + ' to ' + max,
-    hintCurios: 'Enter how many of each Curio to add, as if just picked up; you can also add copies of ones you own. Tested in game: all 10 missing Curios added, and Thunderflame Seal copied up to 4; all 4 can be worn at once, their Mana adds up, and everything is still there after saving.',
+    hintCurios: 'Enter how many of each Curio you want. Raising adds copies as if just picked up; lowering removes unworn copies first, newest first; 0 takes it out of its slot (left empty) and removes every copy. Tested in game: all 10 missing Curios added; 4 Thunderflame Seals worn at once, their Mana adds up; a worn Tridacna Pendant set to 0 and 103 Thunderflame Seals set to 4; all correct after saving.',
     warnItems: '<b>Adding items:</b> Materials, Ingredients, Seeds and Soaks you do not have (rows marked "not owned") can be added, up to 999. Several copies of a Soak show as separate pieces in game (tested with 5 Graceful Orchids: soaking, removing and reloading all work; 3 copies in 3 slots stack their effect). Tested in game: Graceful Orchid can be soaked, Celestial Pear Seed can be planted. Medicines, Formulas and Key Items you do not have <b>cannot be added</b>: the game also records Medicines and Key Items elsewhere (quick slots, brewing history, quests); Formulas are untested, so they stay blocked for now.<br><b>Medicines you own</b> (even at 0) can have their carried count changed. The game does not cap it (e.g. 59 shows as 59/9 and all can be used); while the carried count is below the cap, resting at a shrine still refills from storage as usual.',
     searchPh: 'Search by name or ID…', searchAria: 'Search items', categoryAria: 'Item category', allCats: 'All categories',
     cat: { Materials: 'Materials', Ingredients: 'Ingredients', Medicines: 'Medicines', Soaks: 'Soaks', Formulas: 'Formulas', Seeds: 'Seeds', 'Key items': 'Key Items', Unknown: 'Other' },
     field: { level: 'Level', exp: 'EXP', spark: 'Sparks', will: 'Will' },
     readFail: 'Cannot read this file: ', dirtyTab: 'Unsaved changes', noName: '(no name)',
     checksumOk: 'Checksum valid', checksumBad: 'Checksum wrong', needPicker: 'Open the file with the file picker (Chrome/Edge) to overwrite it directly',
-    addAria: n => 'Add ' + n, equipped: 'equipped', notOwned: 'not owned',
+    addAria: n => 'Count of ' + n, equipped: 'equipped', notOwned: 'not owned',
     levelOpt: l => 'Level ' + l, newLevelAria: n => 'New level for ' + n, unspent: p => p + ' unspent point' + (p > 1 ? 's' : ''), node: id => 'Node ' + id,
     newQtyAria: n => 'New count for ' + n, statUp: s => 'Raises ' + s, perPill: (per, s) => '+' + per + ' ' + s + ' per pill',
     formulaNote: 'A formula is learned once you have 1; no need to edit it',
@@ -338,7 +338,7 @@ const I18N = {
     noPills: 'This save has not used any stat pills yet.', noRelicsYet: 'This save has not picked up any Relics yet.',
     relicNote: (r, done, total, will) => r + ' Relics · ' + done + ' / ' + total + ' upgrades unlocked' + (will !== null ? ' · after saving: ' + will + ' / ' + total : ''),
     spiritNote: (own, total, max, c) => own + ' / ' + total + ' Spirits owned · ' + max + ' at max level' + (c ? ' · ' + c + ' edited' : ''),
-    curioNote: (have, total, adds) => have + ' / ' + total + ' Curios owned' + (adds ? ' · ' + adds + ' to add' : ''),
+    curioNote: (have, total, adds) => have + ' / ' + total + ' Curios owned' + (adds ? ' · ' + adds + ' to change' : ''),
     verifyFail: 'The re-check failed; nothing was written.',
     downloaded: n => 'Downloaded "' + n + '". Copy it over the file in the save folder (keep the old one as a backup).',
     noPermission: 'Permission to write the file was not granted.',
@@ -357,7 +357,7 @@ const I18N = {
     addSpark: '每提升一级自动加 1 灵光点（与正常升级相同）',
     tipChar: '提示：最自然的升一级方法是把道行设为上限，然后击杀一只怪物，游戏会自动升级并加灵光点。要升多级，请修改等级并保持勾选“自动加 1 灵光点”。总道行按游戏的标准表计算（等级 1–342）。',
     thPill: '属性丹', thUsed: '已服用', thNewQty: '新数量', thRelic: '根器', thUpgrades: '升级', thUnlocked: '已开启',
-    thSpirit: '精魄', thCurLevel: '当前等级', thNewLevel: '新等级', thCurio: '珍玩', thOwned: '现有', thAdd: '添加', thItem: '物品',
+    thSpirit: '精魄', thCurLevel: '当前等级', thNewLevel: '新等级', thCurio: '珍玩', thOwned: '现有', thAdd: '数量', thItem: '物品',
     allRelics: '全部开启', noRelics: '全部关闭', maxSpirits: '将所有已有精魄升到 5 级',
     saveBtn: '保存到文件', downloadBtn: '下载修改后的文件', resetBtn: '撤销',
     hintPills: '游戏不保存属性数值，而是每次进入游戏时按已服用的数量重新计算，超过炼制上限时也照样计算（例如“11 / 9”）。每颗的加成已在游戏中实测，同时提升多项属性的丹药除外（未实测，因此不显示数值）。只能修改至少服用过一次的丹药。',
@@ -365,14 +365,14 @@ const I18N = {
     hintSpirits: '游戏把精魄的等级直接写在它的编号里（0–5 级），升级只是更换编号；正在装备的精魄会随之更新。也可以降级，但不能删除已有的精魄。尚未拥有的精魄（标为“未拥有”的行）可以通过选择等级来添加（已在游戏中测试：添加 5 级黑脸鬼，可以使用，保存后重新读取仍在）。',
     lblCurioSlots: '珍玩栏位', curioSlotNote: (have, max) => '现有 ' + have + ' 个栏位，最多 ' + max + ' 个。只能增加；新栏位为空。已在游戏中测试：添加第 5 个栏位，可佩戴，保存后重新读取仍在。',
     errSlots: (have, max) => '珍玩栏位：必须是 ' + have + ' 到 ' + max + ' 之间的整数',
-    hintCurios: '输入每种珍玩要添加的数量，如同刚拾取一样；已有的珍玩也可以再添加。已在游戏中测试：添加全部 10 件缺少的珍玩，并把雷火印加到 4 件；4 件可同时佩戴，法力叠加，保存后重新读取全部仍在。',
+    hintCurios: '输入每种珍玩想要的数量。增加时如同刚拾取一样添加；减少时先删除未佩戴的、最新的；设为 0 则先从栏位取下（栏位留空）再全部删除。已在游戏中测试：添加全部 10 件缺少的珍玩；4 件雷火印可同时佩戴，法力叠加；把佩戴中的砗磲佩设为 0、103 件雷火印设为 4；保存后重新读取全部正确。',
     warnItems: '<b>添加物品：</b>可以添加尚未拥有的材料、药材、种子和泡酒物（标为“未拥有”的行），最多 999。泡酒物有多件时，游戏会显示为多件独立的物品（已测试 5 件蕙性兰：泡入、取出、保存后重新读取均正常；把 3 件泡入 3 个格子，效果会叠加）。已在游戏中测试：蕙性兰可以泡酒，交梨种子可以种植。尚未拥有的丹药、丹方和要紧物事<b>不能添加</b>：丹药和要紧物事在游戏的其他地方也有记录（快捷栏、炼丹记录、任务）；丹方尚未测试，因此暂时禁止。<br><b>已有的丹药</b>（即使数量为 0）可以修改随身携带的数量。游戏不限制这个数量（例如设为 59 会显示 59/9，并且都能使用）；随身数量低于上限时，上香仍会照常从库存补充。',
     searchPh: '按名称或 ID 搜索…', searchAria: '搜索物品', categoryAria: '物品分类', allCats: '全部分类',
     cat: { Materials: '材料', Ingredients: '药材', Medicines: '丹药', Soaks: '泡酒物', Formulas: '丹方', Seeds: '种子', 'Key items': '要紧物事', Unknown: '未分类' },
     field: { level: '等级', exp: '道行', spark: '灵光点', will: '灵蕴' },
     readFail: '无法读取此文件：', dirtyTab: '有未保存的修改', noName: '（无名）',
     checksumOk: '校验和正确', checksumBad: '校验和错误', needPicker: '请用选择文件按钮（Chrome/Edge）打开存档，才能直接覆盖',
-    addAria: n => '添加' + n, equipped: '装备中', notOwned: '未拥有',
+    addAria: n => n + '数量', equipped: '装备中', notOwned: '未拥有',
     levelOpt: l => l + ' 级', newLevelAria: n => n + '的新等级', unspent: p => p + ' 点未使用', node: id => '节点 ' + id,
     newQtyAria: n => n + '的新数量', statUp: s => '提升' + s, perPill: (per, s) => '每颗 ' + s + ' +' + per,
     formulaNote: '丹方只要有 1 份就已学会，无需修改',
@@ -384,7 +384,7 @@ const I18N = {
     noPills: '此存档尚未服用任何属性丹。', noRelicsYet: '此存档尚未拾取任何根器。',
     relicNote: (r, done, total, will) => r + ' 个根器 · 已开启 ' + done + ' / ' + total + ' 项升级' + (will !== null ? ' · 保存后：' + will + ' / ' + total : ''),
     spiritNote: (own, total, max, c) => '已拥有 ' + own + ' / ' + total + ' 个精魄 · ' + max + ' 个已满级' + (c ? ' · 已修改 ' + c + ' 个' : ''),
-    curioNote: (have, total, adds) => '已拥有 ' + have + ' / ' + total + ' 种珍玩' + (adds ? ' · 将添加 ' + adds + ' 件' : ''),
+    curioNote: (have, total, adds) => '已拥有 ' + have + ' / ' + total + ' 种珍玩' + (adds ? ' · 将修改 ' + adds + ' 种' : ''),
     verifyFail: '重新检查失败，未写入任何内容。',
     downloaded: n => '已下载“' + n + '”。请用它覆盖存档文件夹中的文件（记得保留旧文件作备份）。',
     noPermission: '未获得写入文件的权限。',
@@ -551,7 +551,7 @@ function nameCell(main, sub) {
   return name;
 }
 
-// Curio rows: every curio in the game; ones not in the save get an "add" checkbox.
+// Curio rows: every curio in the game, each with a box for how many copies to own.
 function renderCurios() {
   const owned = core.getEquipment(state.save.archive);
   const cmp = collator();
@@ -566,7 +566,7 @@ function renderCurios() {
     cur.textContent = String(c.count);
     const cell = document.createElement('td');
     cell.className = 'qty';
-    c.input = Object.assign(document.createElement('input'), { type: 'number', min: 0, max: CURIO_ADD_MAX, step: 1, value: 0 });
+    c.input = Object.assign(document.createElement('input'), { type: 'number', min: 0, max: CURIO_MAX, step: 1, value: c.count });
     c.input.setAttribute('aria-label', t('addAria', c.main));
     c.input.addEventListener('input', update);
     cell.append(c.input);
@@ -574,11 +574,11 @@ function renderCurios() {
     return tr;
   }));
 }
-// Copies to add per curio, owned or not; one id per copy. Invalid boxes add nothing (readValues reports them).
-const CURIO_ADD_MAX = 99;
-const curioCount = c => { const raw = c.input.value.trim(); return /^\d+$/.test(raw) && Number(raw) <= CURIO_ADD_MAX ? Number(raw) : 0; };
+// How many copies of each curio to own. Invalid boxes keep the current count (readValues reports them).
+const CURIO_MAX = 999;
+const curioCount = c => { const raw = c.input.value.trim(); return /^\d+$/.test(raw) && Number(raw) <= CURIO_MAX ? Number(raw) : c.count; };
 const slotsChanged = () => $('curioSlots').value.trim() !== String(state.slots);
-const curioAdds = () => state.curios.flatMap(c => Array(curioCount(c)).fill(c.id));
+const curioEdits = () => new Map(state.curios.filter(c => curioCount(c) !== c.count).map(c => [c.id, curioCount(c)]));
 
 // Spirit rows: every spirit in the game, with a level picker; "" = not collected (only for spirits not in the save).
 function renderSpirits() {
@@ -750,7 +750,7 @@ function readValues() {
     }
     return out;
   };
-  for (const c of state.curios) if (c.input.value.trim() !== String(curioCount(c))) errors.push(t('errInt', c.main, CURIO_ADD_MAX));
+  for (const c of state.curios) if (c.input.value.trim() !== String(curioCount(c))) errors.push(t('errInt', c.main, CURIO_MAX));
   const slotsRaw = $('curioSlots').value.trim();
   v.curioSlots = Number(slotsRaw);
   if (slotsChanged() && (!/^\d+$/.test(slotsRaw) || v.curioSlots < state.slots || v.curioSlots > core.CURIO_SLOT_MAX))
@@ -802,16 +802,16 @@ function update() {
   const ownedSpirits = state.spirits.filter(sp => sp.level !== null);
   $('spiritNote').textContent = t('spiritNote', ownedSpirits.length, state.spirits.length,
     ownedSpirits.filter(sp => sp.level === core.SPIRIT_MAX_LEVEL).length, changedSpirits.length);
-  const adds = curioAdds();
+  const curioChanges = curioEdits().size;
   $('curioSlots').classList.toggle('changed', slotsChanged());
   $('curioSlotNote').textContent = t('curioSlotNote', state.slots, core.CURIO_SLOT_MAX);
-  for (const c of state.curios) c.input.classList.toggle('changed', c.input.value.trim() !== '0');
+  for (const c of state.curios) c.input.classList.toggle('changed', c.input.value.trim() !== String(c.count));
   const missingCurios = state.curios.filter(c => !c.count).length;
-  $('curioNote').textContent = t('curioNote', state.curios.length - missingCurios, state.curios.length, adds.length);
+  $('curioNote').textContent = t('curioNote', state.curios.length - missingCurios, state.curios.length, curioChanges);
   const charDirty = FIELDS.some(f => String(orig[f]) !== $(f).value.trim());
   markTabs({ char: charDirty, pills: changedPills.length > 0, relics: changedRelics.length > 0,
-    spirits: changedSpirits.length > 0, curios: adds.length > 0 || slotsChanged(), items: changedItems.length > 0 });
-  const dirty = adds.length > 0 || slotsChanged() || FIELDS.some(f => String(orig[f]) !== $(f).value.trim()) || changedItems.length > 0 || changedPills.length > 0 ||
+    spirits: changedSpirits.length > 0, curios: curioChanges > 0 || slotsChanged(), items: changedItems.length > 0 });
+  const dirty = curioChanges > 0 || slotsChanged() || FIELDS.some(f => String(orig[f]) !== $(f).value.trim()) || changedItems.length > 0 || changedPills.length > 0 ||
     changedRelics.length > 0 || changedSpirits.length > 0;
   $('resetBtn').disabled = !dirty;
   $('downloadBtn').disabled = errors.length > 0;
@@ -844,9 +844,8 @@ function buildEdited() {
   const spiritEdits = state.spirits.filter(spiritChanged).map(sp => ({ base: sp.base, level: Number(sp.input.value) }));
   for (const e of spiritEdits) a = core.setSpiritLevel(a, e.base, e.level);
   if (slotsChanged()) a = core.setCurioSlots(a, v.curioSlots);
-  const added = curioAdds();
-  const equipBefore = core.getEquipment(a);
-  for (const id of added) a = core.addEquipment(a, id);
+  const curioWant = curioEdits(), beforeCurios = a;
+  for (const [id, n] of curioWant) a = core.setCurioCount(a, id, n);
   save.archive = a;
   const out = core.serializeSave(save);
 
@@ -866,10 +865,7 @@ function buildEdited() {
   const talents = new Set(core.getTalents(check.archive).map(t => t.id));
   const relicsOk = relics.length === state.relics.length &&
     state.relicNodes.every(n => gotNodes.get(n.id) === n.input.checked && talents.has(n.id) === n.input.checked);
-  // Curios: the old equipment list is untouched and each added copy follows it, in order.
-  const eqAfter = core.getEquipment(check.archive);
-  const curiosOk = JSON.stringify(eqAfter.slice(0, equipBefore.length)) === JSON.stringify(equipBefore) &&
-    JSON.stringify(eqAfter.slice(equipBefore.length).map(e => e.id)) === JSON.stringify(added);
+  const curiosOk = core.curioEditOk(beforeCurios, check.archive, curioWant);
   const gotSpirits = new Map(core.getSpirits(check.archive).map(x => [x.base, x.level]));
   const spiritsOk = state.spirits.every(sp => {
     const e = spiritEdits.find(x => x.base === sp.base);

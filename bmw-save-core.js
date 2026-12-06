@@ -483,6 +483,63 @@
     })));
   }
 
+  // What each curio slot holds: {slot, id, serial}; id and serial are 0 for an empty slot.
+  const getCurioSlotItems = archive => {
+    const f = curioSlotsField(archive);
+    return f ? decode(f.bytes).filter(isRecord(2)).map(s => {
+      const m = decode(s.bytes);
+      return { slot: Number(varintOf(m, 3)), id: Number(varintOf(m, 1)), serial: Number(varintOf(m, 2)) };
+    }) : [];
+  };
+
+  // Remove one piece of equipment by serial. A curio slot holding it is emptied first (only the slot index stays),
+  // then its bag record is deleted.
+  function removeEquipment(archive, serial) {
+    const s = BigInt(serial);
+    if (!getEquipment(archive).some(e => e.serial === serial)) throw new Error(`no equipment with serial ${serial}`);
+    let out = archive;
+    if (curioSlotsField(out)) out = editAt(out, LOADOUT, loadout => encode(decode(loadout).map(f => {
+      if (!isRecord(LOADOUT_CURIOS)(f)) return f;
+      return { ...f, bytes: encode(decode(f.bytes).map(slot => {
+        if (!isRecord(2)(slot) || varintOf(decode(slot.bytes), 2) !== s) return slot;
+        return { ...slot, bytes: encode(decode(slot.bytes).filter(x => x.num === 3)) };
+      })) };
+    })));
+    return editAt(out, BAG, bag => encode(decode(bag).filter(f => !(isRecord(BAG_EQUIP)(f) && varintOf(decode(f.bytes), 4) === s))));
+  }
+
+  // Set how many copies of a curio the save holds. Copies are added as fresh pickups, or removed:
+  // unworn copies first, newest first; a worn copy is taken out of its slot before it is deleted.
+  // Verified in game: a worn Tridacna Pendant set to 0 left its slot empty, 103 Thunderflame Seals set to 4,
+  // the emptied slot took another curio, and all of it survived a save/reload.
+  function setCurioCount(archive, id, want) {
+    const mine = getEquipment(archive).filter(e => e.id === id);
+    if (want >= mine.length) {
+      let out = archive;
+      for (let i = mine.length; i < want; i++) out = addEquipment(out, id);
+      return out;
+    }
+    const worn = new Set(getCurioSlotItems(archive).map(s => s.serial));
+    return mine.sort((x, y) => worn.has(x.serial) - worn.has(y.serial) || y.serial - x.serial)
+      .slice(0, mine.length - want).reduce((out, e) => removeEquipment(out, e.serial), archive);
+  }
+
+  // Check a curio edit: `want` maps curio id -> count. Every other piece of equipment is unchanged, each edited curio
+  // has its count, old slots are unchanged unless they held a removed copy (then empty), and slots added after are empty.
+  function curioEditOk(before, after, want) {
+    const eqB = getEquipment(before), eqA = getEquipment(after);
+    const others = eq => JSON.stringify(eq.filter(e => !want.has(e.id)));
+    const left = new Set(eqA.map(e => e.serial));
+    const sB = getCurioSlotItems(before), sA = getCurioSlotItems(after);
+    return others(eqB) === others(eqA) && [...want].every(([id, n]) => eqA.filter(e => e.id === id).length === n) &&
+      sA.length >= sB.length && sA.every((s, i) => {
+        const b = sB[i];
+        if (!b) return s.id === 0 && s.serial === 0;
+        if (want.has(b.id) && b.serial && !left.has(b.serial)) return s.id === 0 && s.serial === 0 && s.slot === b.slot;
+        return JSON.stringify(s) === JSON.stringify(b);
+      });
+  }
+
   const getEquippedSpirit = archive => {
     const f = decode(readAt(archive, LOADOUT)).find(isRecord(LOADOUT_SPIRIT));
     return f ? Number(varintOf(decode(f.bytes), 1)) : 0;
@@ -533,7 +590,7 @@
     loadSave, serializeSave, verifyChecksum, summary,
     getMoney, setMoney, getItems, setItem, getPills, setPill, getSpark, setSpark, getExp, setExp, getLevel, setLevel,
     getRelics, getTalents, setRelicNode, unlockAllRelics,
-    getCounter, COUNTER_EQUIP, COUNTER_SPIRIT, getEquipment, addEquipment, CURIO_SLOT_MAX, getCurioSlots, setCurioSlots,
+    getCounter, COUNTER_EQUIP, COUNTER_SPIRIT, getEquipment, addEquipment, CURIO_SLOT_MAX, getCurioSlots, setCurioSlots, getCurioSlotItems, removeEquipment, setCurioCount, curioEditOk,
     SPIRIT_MAX_LEVEL, getSpirits, setSpiritLevel, getEquippedSpirit, spiritId,
   };
 });
